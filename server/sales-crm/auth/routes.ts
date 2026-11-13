@@ -12,6 +12,7 @@ import { manageZohoBinding, zohoBindingApi } from './zoho-binding';
 import { reconciliationApi } from '../../../shared/reconciliation';
 import { getReconciliation } from '../reporting/reconciliation';
 import type { PasswordAuth } from './passwords';
+import { isTenantAuthorizationEnabled } from '../../../shared/tenant-authorization';
 import { evidenceApi, methodsApi, isHistoricalEvidenceEnabled } from '../../../shared/historical-evidence';
 import { reportingMethod } from '../reporting/methods';
 import { evidenceRoute } from '../reporting/documents';
@@ -47,9 +48,12 @@ export async function getAuthenticatedSalesCrm(
       hasSessionMutationProtection(req, token, origins));
   }
 
-  if (url.pathname === zohoBindingApi || url.pathname === reconciliationApi) {
+  if (url.pathname === zohoBindingApi || url.pathname === zohoBindingApi + '/mapping') {
+    if (!passwordMode) throw new ApiError(403, 'Password administrator access required.');
+    return manageZohoBinding(req, url, token, identity, origins);
+  }
+  if (url.pathname === reconciliationApi) {
     if (!passwordMode || user.role !== 'admin') throw new ApiError(403, 'Password administrator access required.');
-    if (url.pathname === zohoBindingApi) return manageZohoBinding(req, url, token, identity, origins);
     if (req.method !== 'GET') throw new ApiError(404, 'Route not found.');
     return getReconciliation(url, reporting, user.organization_id);
   }
@@ -73,6 +77,7 @@ export async function getAuthenticatedSalesCrm(
   if (url.pathname === salesCrmApiWorkspace) {
     return {
       displayName: user.name,
+      ...(passwordMode && isTenantAuthorizationEnabled(process.env) && identity.tenant.canReview(token) ? {tenantAuthorizationEnabled:true} : {}),
       ...(passwordMode && user.role === 'admin' && isHistoricalEvidenceEnabled(process.env) ? { historicalEvidenceEnabled: true } : {}),
       integrations: { zohoInventory: 'not-configured', shipStation: 'not-configured' },
     };

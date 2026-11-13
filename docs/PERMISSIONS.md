@@ -68,3 +68,22 @@ See [ACCEPTANCE](ACCEPTANCE.md) A26-A30 for review-follow-up cases. Removing an 
 Server-defined synthetic identities implement the scoped invoice/job/release rules; the test dropdown selects an identity, not client-supplied roles. These are local facilities, not Google Workspace login or a deployed access system. Every API request rechecks identity active state, read/release grants and current organization/assignment. The [local guide](LOCAL_DEMO.md) lists exact routes and negative cases.
 
 Warehouse reads released operational jobs/items/review flags only; it cannot list/read invoices or see balances/release reasons. Manager/owner/admin fixture identities have a separate demo simulation grant for synthetic payment/verification events within their organization. Reset is restricted to demo-o1. Reps, warehouse-only, disabled, revoked and out-of-scope identities cannot use these controls. No production provider permission or financial write is implied.
+
+
+## Prompt #14 financial authorization refinement, November 13, 2026
+
+Source: the user's Prompt #14. This implemented synthetic boundary extends the existing password identity; it does not grant live access or change warehouse permissions.
+
+| Boundary | Effective permission |
+|---|---|
+| Binding/mapping review | Active password administrator membership in the server-selected organization, server policy; CSRF and revision for changes |
+| Administrator financial queries | All records of the specifically authorized tenant/source, with independent capability |
+| Manager financial queries | Current authorized team plus own credited records, within tenant/source |
+| Representative financial queries | Personally credited employee/source salesperson IDs only, within tenant/source |
+| Synthetic background work | Separate digest-only bounded sync credential; current issuer administrator and binding revision rechecked |
+| Live financial query/import/document | Denied for every role in this milestone |
+| Future shared customer profile | Separate future permission; does not grant private financial totals, commissions or employee performance |
+
+Every financial query applies scope in SQL, including totals, lists, details, lines, fixture PDFs, payment fields, search and export-shaped results. Reconciliation/sync rehearsal is administrator-only. Membership/global disablement, session revocation/expiry, team change and binding revocation take effect on future authorization checks. Frozen verified credit is not rewritten by current mapping/customer reassignment.
+
+The future shared-customer rule qualifies R01 only when that separate feature is reviewed/implemented. No Customers/Leads API, broad customer browsing, Marketing financial role or new live capability is introduced now. Existing assigned-account release and warehouse data projection remain unchanged. [Authorization guide](SALES_CRM_TENANT_AUTHORIZATION.md)

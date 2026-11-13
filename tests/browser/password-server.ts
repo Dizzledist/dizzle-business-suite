@@ -5,6 +5,7 @@ import { createSyntheticReporting } from '../../server/sales-crm/reporting/demo'
 import { isSalesPasswordEnabled } from '../../shared/sales-auth';
 import { isSalesCrmEnabled } from '../../shared/sales-crm';
 import { localPorts } from '../../shared/local-ports';
+import { seedTenantMembers, fixturePolicy } from '../fixtures/tenant-authorization';
 import { samplePassword, samplePasswordEmail } from '../fixtures/password-browser';
 
 if (process.env.NODE_ENV !== 'test' || process.env.DIZZLE_E2E_PASSWORD !== 'true' ||
@@ -12,12 +13,23 @@ if (process.env.NODE_ENV !== 'test' || process.env.DIZZLE_E2E_PASSWORD !== 'true
   throw new Error('The password browser server requires explicit synthetic test mode.');
 }
 const ports = localPorts(process.env);
-const identity = openSalesIdentity(':memory:');
+const tenantReview = process.env.SALES_TENANT_AUTHORIZATION_ENABLED === 'true';
+const identity = openSalesIdentity(':memory:', Date.now, tenantReview ? fixturePolicy : undefined);
 const passwords = await createPasswordAuth(identity);
 const setup = identity.bootstrapPasswordAdministrator('demo-o1', {
   name: 'Sample Password Admin', email: samplePasswordEmail, department: 'sales', team: null,
 });
 await passwords.redeem(samplePasswordEmail, setup.code, samplePassword);
+if (tenantReview) {
+  const admin = await passwords.login(samplePasswordEmail, samplePassword);
+  const seeded = await seedTenantMembers(identity, passwords, admin);
+  const reviewer = await passwords.login(samplePasswordEmail, samplePassword);
+  for (const [name, id] of [['North representative','501'],['South representative','502'],['North manager','503']]) {
+    identity.tenant.setMapping(reviewer, {userId: seeded.people.find(p => p.name === name)!.id, salespersonId:id,
+      verificationReference:'synthetic-mapping-review',expectedRevision:0});
+  }
+  identity.tenant.observeSyntheticSalespeople(seeded.source, ['501','502','503','999']);
+}
 const reporting = await createSyntheticReporting({ path: ':memory:' });
 const server = createApi(undefined, undefined, reporting, identity, { ports, passwords });
 server.listen(ports.api, '127.0.0.1');

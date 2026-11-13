@@ -16,6 +16,7 @@ import { openSqliteDatabase } from '../server/sqlite';
 import { reportingApi } from '../shared/reporting';
 import { passwordAuthApi, salesAuthApi, type SalesDirectory, type SalesRole } from '../shared/sales-auth';
 import { invoicePayload } from './fixtures/zoho-invoices';
+import { seedTenantMembers, fixturePolicy } from './fixtures/tenant-authorization';
 import { reconciliationApi } from '../shared/reconciliation';
 import { evidenceApi, methodsApi } from '../shared/historical-evidence';
 import { loadZohoBindingPolicy, zohoBindingApi, type ZohoBindingPolicy } from '../server/sales-crm/auth/zoho-binding';
@@ -30,10 +31,11 @@ const admin = { name: 'Sample Admin', email: adminEmail, department: 'sales', te
 let api: ReturnType<typeof createApi> | undefined;
 let closeStores: (() => void) | undefined;
 
-async function start(options: { clock?: () => number; enabled?: boolean; configured?: boolean; historical?: boolean; bindingPolicy?: ZohoBindingPolicy } = {}) {
+async function start(options: { clock?: () => number; enabled?: boolean; configured?: boolean; historical?: boolean; tenantReview?: boolean; bindingPolicy?: ZohoBindingPolicy } = {}) {
   vi.stubEnv('NODE_ENV', 'test');
   vi.stubEnv('SALES_CRM_ENABLED', 'true');
   vi.stubEnv('SALES_HISTORICAL_EVIDENCE_ENABLED', options.historical ? 'true' : 'false');
+  vi.stubEnv('SALES_TENANT_AUTHORIZATION_ENABLED', options.tenantReview ? 'true' : 'false');
   vi.stubEnv('SALES_CRM_AUTH_ENABLED', 'true');
   vi.stubEnv('SALES_CRM_PASSWORD_ENABLED', options.enabled === false ? 'false' : 'true');
   const identity = openSalesIdentity(':memory:', options.clock, options.bindingPolicy);
@@ -96,7 +98,7 @@ async function start(options: { clock?: () => number; enabled?: boolean; configu
     const user = (await directory(cookie)).users.find(entry => entry.email === email)!;
     return { email, code, id: user.id };
   }
-  return { identity, reporting, send, json, cookieHeader, authHeaders, redeem, login, administrator, directory, createEmployee };
+  return { identity, passwords, reporting, send, json, cookieHeader, authHeaders, redeem, login, administrator, directory, createEmployee };
 }
 
 afterEach(async () => {
@@ -111,6 +113,45 @@ afterEach(async () => {
 });
 
 describe('Company email and password authentication', () => {
+  it('exposes only trusted synthetic binding review records and rejects financial activation', async () => {
+    const f=await start({tenantReview:true,bindingPolicy:fixturePolicy});
+    let cookie=await f.administrator('demo-o1'),token=cookie.split('=')[1];
+    await seedTenantMembers(f.identity,f.passwords,token);
+    cookie=(await f.login(adminEmail)).cookie!;token=cookie.split('=')[1];
+    const view=await f.send(zohoBindingApi,'GET',f.cookieHeader(cookie));
+    expect(view.status).toBe(200);expect(JSON.parse(view.body)).toMatchObject({tenantId:fixturePolicy.tenantId,liveAccess:false,
+      review:{kind:'synthetic',authorizedEmployeeCount:5,mappedSalespersonCount:0}});
+    expect(view.body).not.toMatch(/password_hash|token_digest|access_token|refresh_token|client_secret/);
+    for(const injection of [{action:'enable'},{liveAccess:true},{organizationId:'901'},{capabilities:['invoices']}]){
+      expect((await f.json(zohoBindingApi,{action:'approve',expectedRevision:0,approvalReference:fixturePolicy.approvalReference,...injection},'PUT',cookie)).status).toBe(400);
+    }
+    expect((await f.send(zohoBindingApi+'?tenantId=demo-o1','GET',f.cookieHeader(cookie))).status).toBe(400);
+    const body={action:'approve',expectedRevision:0,approvalReference:fixturePolicy.approvalReference};
+    expect((await f.send(zohoBindingApi,'PUT',{'Content-Type':'application/json',...f.cookieHeader(cookie)},JSON.stringify(body))).status).toBe(403);
+    const results=await Promise.all([f.json(zohoBindingApi,body,'PUT',cookie),f.json(zohoBindingApi,body,'PUT',cookie)]);
+    expect(results.map(r=>r.status).sort()).toEqual([200,409]);
+    const workspace=await f.send('/api/sales-crm/workspace','GET',f.cookieHeader(cookie));
+    expect(JSON.parse(workspace.body).tenantAuthorizationEnabled).toBe(true);
+  });
+
+  it('requires current administrator membership and CSRF for scoped mapping review', async () => {
+    const f=await start({tenantReview:true,bindingPolicy:fixturePolicy});
+    let cookie=await f.administrator('demo-o1');
+    const seed=await seedTenantMembers(f.identity,f.passwords,cookie.split('=')[1]);
+    cookie=(await f.login(adminEmail)).cookie!;
+    const target=seed.people.find(p=>p.name==='North representative')!;
+    const input={userId:target.id,salespersonId:'501',verificationReference:'independent-source-review',expectedRevision:0};
+    expect((await f.send(zohoBindingApi+'/mapping','PUT',{'Content-Type':'application/json',...f.cookieHeader(cookie)},JSON.stringify(input))).status).toBe(403);
+    expect((await f.json(zohoBindingApi+'/mapping',{...input,organizationId:'901'},'PUT',cookie)).status).toBe(400);
+    expect((await f.json(zohoBindingApi+'/mapping',input,'PUT',cookie)).status).toBe(200);
+    expect((await f.json(zohoBindingApi+'/mapping',input,'PUT',cookie)).status).toBe(409);
+    const rep=(await f.login(target.email,'Fixture only! Cobalt Orchard 72')).cookie!;
+    expect((await f.send(zohoBindingApi,'GET',{...f.cookieHeader(rep),'X-Role':'admin'})).status).toBe(403);
+    expect((await f.json(zohoBindingApi+'/mapping',{...input,expectedRevision:1},'PUT',rep)).status).toBe(403);
+    expect((await f.send(zohoBindingApi+'/mapping','PUT',{'Content-Type':'application/json'},JSON.stringify(input))).status).toBe(401);
+  });
+
+
   it('keeps optional historical endpoints disabled by default', async () => {
     const {administrator,send,cookieHeader}=await start();
     const token=await administrator('demo-o1');

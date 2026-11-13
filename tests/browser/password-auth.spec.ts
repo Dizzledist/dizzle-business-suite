@@ -159,3 +159,30 @@ if (process.env.DIZZLE_E2E_PASSWORD === 'true' && process.env.SALES_HISTORICAL_E
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });
 }
+
+if (process.env.DIZZLE_E2E_PASSWORD === 'true' && process.env.SALES_TENANT_AUTHORIZATION_ENABLED === 'true') {
+  test('administrator reviews a synthetic organization binding, approves and revokes while live access stays off',async({page})=>{
+    await page.setViewportSize({width:390,height:844});await page.goto('/sales');await signIn(page);
+    await page.getByRole('link',{name:'Settings',exact:true}).click();
+    const review=page.getByRole('region',{name:'Tenant authorization review',exact:true});
+    await expect(review).toContainText('authorization-company');await expect(review).toContainText('821729823');
+    await expect(review).toContainText('Live financial access is OFF');
+    await page.getByLabel('Approved organization reference').fill('synthetic-owner-review');
+    await page.getByRole('button',{name:'Approve binding review',exact:true}).click();
+    await expect(review).toContainText('approved · Revision 1');
+    await page.getByRole('button',{name:'Revoke binding',exact:true}).click();
+    await expect(review).toContainText('revoked · Revision 2');
+    await expect(review).toContainText('OFF — separate approval');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  });
+  test('administrator reconciles an unknown synthetic source salesperson without creating an employee',async({page})=>{
+    await page.setViewportSize({width:390,height:844});await page.goto('/sales');await signIn(page);
+    await page.getByRole('link',{name:'Settings',exact:true}).click();
+    await page.getByRole('combobox',{name:'Organization employee'}).selectOption({label:'Unmapped representative · sales_rep · Unmapped'});
+    await page.getByLabel('Zoho salesperson ID',{exact:true}).fill('999');
+    await page.getByLabel('Mapping verification reference',{exact:true}).fill('independent-fixture-999');
+    await page.getByRole('button',{name:'Save mapping review',exact:true}).click();
+    await expect(page.getByRole('region',{name:'Tenant authorization review',exact:true})).toContainText('No observed unmapped source IDs.');
+    await expect(page.getByRole('status')).toContainText('Live financial access remains OFF');
+  });
+}

@@ -1,6 +1,15 @@
 # Project status
 
-Updated: November 12, 2026 (America/Los_Angeles).
+Updated: November 13, 2026 (America/Los_Angeles).
+
+## Secure tenant authorization · November 13
+
+Codex is the scoped implementation lead for Prompt #14 on **feature/sales-crm-live-tenant-authorization**, starting at verified `35f01d2`. The Prompt #13 audit permits an isolated synthetic foundation; main's 12 merge conflicts and shared identity/schema compatibility remain blockers for shared deployment, not a reason to replace CRM passwords. Scope: existing identity/binding extension, controlled membership plans, scoped synthetic financial authorization, administrator review and tests. No actual tenant/account migration, live reads, imports, bindings, push, main merge or deployment is authorized. Implementation and local synthetic verification are complete. [Tenant authorization guide](SALES_CRM_TENANT_AUTHORIZATION.md)
+
+- Reused password sessions, employee IDs, binding and reporting services. Added reviewed additional memberships, append-only binding/audit history, stable salesperson ownership, source-bound SQL scopes and an opt-in Settings review panel. Binding approval still returns liveAccess=false; every live financial capability is hard-disabled.
+- TypeScript and build passed; 366 Vitest tests across 19 files and 50 Chromium checks across six modes passed. Existing employee/directory, invoice/PDF/evidence, Management parity, mocked Zoho and warehouse regressions remain passing. Lint is unconfigured.
+- Only temporary synthetic identity/reporting stores were migrated (identity 004; reporting 005). Real-shaped provisioning requires a separate exact-plan-digest approval. No real tenant/member/account changes, live API calls, import, push, main merge or deployment occurred.
+- Next: owner approves canonical company tenant/member evidence; shared identity reviewers review private migration/operator execution and main compatibility. Prompt #15 must separately authorize live staging, mapping evidence, scoped worker and an exact bounded read/import budget. Both live reporting methods remain off.
 
 ## GitHub publication authorization · November 12
 

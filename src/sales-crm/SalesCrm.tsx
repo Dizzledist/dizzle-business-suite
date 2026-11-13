@@ -9,6 +9,7 @@ import { sections } from './sections';
 import { SalesReporting } from './Reporting';
 import { RevenueReconciliation } from './Reconciliation';
 import { HistoricalReportingModes } from './HistoricalReportingModes';
+import { TenantBindingReview } from './TenantBindingReview';
 import { HistoricalEvidence } from './HistoricalEvidence';
 
 type Access =
@@ -88,14 +89,15 @@ function Workspace({ section, session, controls }: {
   const reconciliation = section.path === reconciliationSection.path;
   const evidence = section.path === evidenceSection.path;
   const historicalEnabled = !!access.workspace.historicalEvidenceEnabled && session?.role === 'admin';
+  const tenantReviewEnabled = !!access.workspace.tenantAuthorizationEnabled && !!session?.email;
   const standardNavigation = !session ? sections : session.role === 'admin' ? [...sections, userSection]
-    : sections.filter(item => item.path !== salesCrmPath + '/settings');
+    : sections.filter(item => item.path !== salesCrmPath + '/settings' || tenantReviewEnabled);
   const navigation = session?.email ? [...standardNavigation, accountSection,
     ...(session.role === 'admin' ? [reconciliationSection, ...(historicalEnabled ? [evidenceSection] : [])] : [])] : standardNavigation;
   if (evidence && (!historicalEnabled || !session?.email)) return <Notice heading="Historical evidence unavailable" />;
   if (reconciliation && (!session?.email || session.role !== 'admin')) return <Notice heading="Administrator access required" />;
   if (account && !session?.email) return <Notice heading="Account settings unavailable" />;
-  if (session && session.role !== 'admin' && (settings || users)) return <Notice heading="Administrator access required" />;
+  if (session && session.role !== 'admin' && (users || (settings && !tenantReviewEnabled))) return <Notice heading="Administrator access required" />;
 
   return (
     <div className="sales-crm-shell">
@@ -129,6 +131,7 @@ function Workspace({ section, session, controls }: {
             </div>
           </section>
         )}
+        {settings && access.workspace.tenantAuthorizationEnabled && session && <TenantBindingReview session={session} />}
         {users && session && <UserDirectory session={session} />}
         {account && session && <AccountPassword session={session} />}
         {reconciliation && <RevenueReconciliation />}
