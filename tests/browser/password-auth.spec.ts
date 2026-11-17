@@ -186,3 +186,32 @@ if (process.env.DIZZLE_E2E_PASSWORD === 'true' && process.env.SALES_TENANT_AUTHO
     await expect(page.getByRole('status')).toContainText('Live financial access remains OFF');
   });
 }
+
+
+if(process.env.DIZZLE_E2E_PASSWORD==='true'&&process.env.SALES_MANAGEMENT_ENGINE_ENABLED==='true'){
+ test('administrator compares scoped operational estimates and expands the existing line-item component on mobile',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto('/sales');await signIn(page);
+  await page.getByRole('combobox',{name:'Reporting method',exact:true}).selectOption('operational');
+  await page.getByLabel('Reporting date range').selectOption('custom');
+  await page.getByLabel('Start date').fill('2026-10-01');await page.getByLabel('End date').fill('2026-11-16');
+  await page.getByRole('button',{name:'Apply dates'}).click();
+  await expect(page.getByText('24 known qualifying sample invoices')).toBeVisible();
+  await expect(page.getByText('Current-cost operational estimates; not historical accounting profit.')).toBeVisible();
+  await page.getByLabel('Operational invoice status').selectOption('closed');
+  await expect(page.getByText('1 known qualifying sample invoices')).toBeVisible();
+  const invoice=page.locator('details').filter({has:page.locator('summary',{hasText:'INV-ENG-1001 · Current line items'})});
+  await invoice.locator('summary').click();await expect(invoice.getByRole('region',{name:'Invoice line items'})).toBeVisible();
+  await expect(invoice).toContainText('SKU-A');await expect(invoice).toContainText('Profit 118.00');
+  await expect(page.getByRole('region',{name:'Operational invoice table'})).toContainText('INV-ENG-1001');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ });
+ test('operational selection preserves Verified reporting and rejects forged organization selection',async({page})=>{
+  await page.goto('/sales');await signIn(page);
+  await page.getByRole('combobox',{name:'Reporting method',exact:true}).selectOption('operational');
+  const denied=await page.request.get('/api/sales-crm/operational?preset=mtd&organizationId=901');expect(denied.status()).toBe(400);
+  await page.getByRole('combobox',{name:'Reporting method',exact:true}).selectOption('verified');
+  await expect(page.getByRole('heading',{name:'Verified Sales',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Account settings',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Account settings',exact:true})).toBeVisible();
+ });
+}

@@ -13,6 +13,7 @@ import { openReportingDatabase, upsertInvoice } from './database';
 import { decimalAmount, moneyUnits, type RecognitionEvidence } from './model';
 import { reportingCalendar } from './dates';
 import { syntheticInvoicePdf } from './invoice-pdf';
+import { readManagementOperational } from './management-store';
 
 export interface SyntheticFinancialStore { db:DatabaseSync; source:Readonly<FinancialSource> }
 export function openSyntheticFinancialStore(path:string,input:unknown):SyntheticFinancialStore {
@@ -59,6 +60,13 @@ export function querySyntheticFinancial(identity:SalesIdentityStore,credentials:
  if(header?.tenant_id!==permit.source.tenantId||header.source_kind!==permit.source.kind||
   header.organization_id!==permit.source.organizationId||header.connection_reference!==permit.source.connectionReference)
   throw new ApiError(403,'Financial source store mismatch.');
+ if(request.basis==='operational'&&request.capability!=='sync'&&store.db.prepare('SELECT 1 FROM reporting_operational_control WHERE tenant_id=?').get(store.source.tenantId)){
+  const report=readManagementOperational(identity,credentials,store,{start:'2026-10-01',end:reportingCalendar('America/Los_Angeles').localDate(now),
+   capability:request.capability,...(request.invoiceId?{invoiceId:request.invoiceId}:{}),...(request.search?{search:request.search}:{})},now);
+  if(request.capability==='pdf'){const pdf=syntheticInvoicePdf(request.invoiceId!);if(!pdf)throw new ApiError(404,'Synthetic PDF unavailable.');return pdf;}
+  return {...report,invoices:report.invoices.map(i=>({...i,sourceSalespersonId:i.salespersonId,creditedEmployeeId:null,
+   payments:{paymentMade:i.paymentMade,balance:i.balance}})),capability:request.capability,totals:report.summaries.map(s=>({currency:s.currency,amount:decimalAmount(report.buckets.filter(b=>b.currency===s.currency).reduce((sum,b)=>sum+moneyUnits(b.sales),0n))}))};
+ }
  const calendar=reportingCalendar('America/Los_Angeles');
  const cutoff=calendar.startOfDay('2026-10-01'),today=calendar.localDate(now);
  const scope=request.basis==='verified'?'i.credited_user_id':'json_extract(i.current_snapshot,\'$.sourceSalespersonId\')';

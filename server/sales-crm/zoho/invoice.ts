@@ -45,6 +45,7 @@ export const invoiceDetail = z.object({
     discount_amount: z.unknown().optional(),
     adjustment: z.unknown().optional(),
     shipping_charge: z.unknown().optional(),
+    tax_total: z.unknown().optional(),
     is_inclusive_tax: z.unknown().optional(),
   }),
 });
@@ -59,6 +60,15 @@ export const invoiceHistory = z.object({
     time: optionalText,
   })),
 });
+
+// Operational status can be unknown without weakening the existing strict detail parser.
+export const operationalInvoiceDetail = invoiceDetail.extend({invoice:invoiceDetail.shape.invoice.extend({
+  status:z.string().trim().toLowerCase().nullish().transform(value=>value??''),
+})});
+export const operationalInvoicePage = z.object({invoices:z.array(z.object({invoice_id:zohoId,date:optionalText,
+ status:optionalText,is_emailed:z.boolean().nullish(),total:optionalDecimal,last_modified_time:optionalText})).max(200),
+ page_context:z.object({page:z.number().int().positive(),has_more_page:z.boolean()})});
+export type OperationalSummary=z.infer<typeof operationalInvoicePage>['invoices'][number];
 
 type InvoiceDetail = z.infer<typeof invoiceDetail>['invoice'];
 
@@ -83,14 +93,18 @@ export function mirrorInvoice(organizationId: string, source: InvoiceDetail) {
     paymentMade: source.payment_made,
     creditsApplied: source.credits_applied,
     writeOffAmount: source.write_off_amount,
-    ...(source.line_items === undefined ? {} : {
-      lineItems: normalizeInvoiceLines(source.line_items),
-      discountType: typeof source.discount_type === 'string' ? source.discount_type.trim() : null,
-      invoiceDiscount: optionalLineAmount(source.discount_amount),
-      invoiceAdjustment: optionalLineAmount(source.adjustment),
-      shippingCharge: optionalLineAmount(source.shipping_charge),
-      inclusiveTax: typeof source.is_inclusive_tax === 'boolean' ? source.is_inclusive_tax : null,
-    }),
+    ...(source.tax_total === undefined ? {} : {taxTotal: optionalLineAmount(source.tax_total)}),
+    ...(source.line_items === undefined ? {} : {lineItems:normalizeInvoiceLines(source.line_items)}),
+    ...(source.line_items === undefined && source.discount_type === undefined ? {} : {
+      discountType:typeof source.discount_type === 'string'?source.discount_type.trim():null}),
+    ...(source.line_items === undefined && source.discount_amount === undefined ? {} : {
+      invoiceDiscount:optionalLineAmount(source.discount_amount)}),
+    ...(source.line_items === undefined && source.adjustment === undefined ? {} : {
+      invoiceAdjustment:optionalLineAmount(source.adjustment)}),
+    ...(source.line_items === undefined && source.shipping_charge === undefined ? {} : {
+      shippingCharge:optionalLineAmount(source.shipping_charge)}),
+    ...(source.line_items === undefined && source.is_inclusive_tax === undefined ? {} : {
+      inclusiveTax:typeof source.is_inclusive_tax === 'boolean'?source.is_inclusive_tax:null}),
   };
 }
 

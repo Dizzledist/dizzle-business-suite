@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
-import { invoiceDetail, invoiceHistory, invoicePage, mirrorInvoice, zohoId } from './invoice';
+import { invoiceDetail, invoiceHistory, invoicePage, mirrorInvoice, zohoId, operationalInvoiceDetail, operationalInvoicePage } from './invoice';
 import { inventoryOrigin, inventoryRegions, type InventoryRegion } from './config';
 import { contactDetail, contactPage, invoicePayments, itemDetail, itemPage, organizations } from './records';
 
@@ -25,6 +25,8 @@ interface ReaderOptions {
   transport: typeof fetch;
   accessToken: (forceRefresh: boolean) => Promise<string>;
   wait?: (milliseconds: number) => Promise<void>;
+  maxRetries?: 0 | 1 | 2;
+  beforeRequest?: () => void;
 }
 
 function checkedId(value: unknown) {
@@ -42,6 +44,7 @@ function retryAfter(header: string | null) {
 
 export function createZohoInventoryReader(options: ReaderOptions) {
   const organizationId = checkedId(options.organizationId);
+  if(options.maxRetries!==undefined&&![0,1,2].includes(options.maxRetries))throw new ZohoReadError('rejected');
   if (!inventoryRegions.includes(options.region)) throw new ZohoReadError('rejected');
 
   const origin = inventoryOrigin(options.region);
@@ -66,6 +69,7 @@ export function createZohoInventoryReader(options: ReaderOptions) {
     let retries = 0;
 
     while (true) {
+      options.beforeRequest?.();
       let response: Response | undefined;
       try {
         response = await options.transport(url, {
@@ -104,7 +108,7 @@ export function createZohoInventoryReader(options: ReaderOptions) {
 
       const failure = status === 429 ? 'rate-limited' : 'unavailable';
       const delay = Math.max(250 * 2 ** retries, retryAfter(response?.headers.get('Retry-After') ?? null));
-      if (retries >= maxRetries || delay > maxRetryDelayMs) throw new ZohoReadError(failure);
+      if (retries >= (options.maxRetries ?? maxRetries) || delay > maxRetryDelayMs) throw new ZohoReadError(failure);
       retries++;
       await wait(delay);
     }
@@ -158,6 +162,16 @@ export function createZohoInventoryReader(options: ReaderOptions) {
         invoiceIds: result.invoices.map(row => row.invoice_id),
         hasMore: hasMore(result.page_context, page, perPage, result.invoices.length),
       };
+    },
+    async listOperationalInvoicePage(page:number,perPage=200) {
+      const result=await read('/invoices',operationalInvoicePage,{...pagination(page,perPage),sort_column:'date',sort_order:'D'});
+      return {summaries:result.invoices,hasMore:hasMore(result.page_context,page,perPage,result.invoices.length)};
+    },
+    async getOperationalInvoice(invoiceId:string) {
+      const id=checkedId(invoiceId);
+      const {invoice}=await read('/invoices/'+id,operationalInvoiceDetail);
+      if(invoice.invoice_id!==id||(invoice.organization_id&&invoice.organization_id!==organizationId))throw new ZohoReadError('invalid-response');
+      return mirrorInvoice(organizationId,invoice);
     },
     async getInvoice(invoiceId: string) {
       const id = checkedId(invoiceId);

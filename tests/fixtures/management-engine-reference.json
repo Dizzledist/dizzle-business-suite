@@ -1,0 +1,2050 @@
+{
+  "revision": "f8da43c294545cd3f04bcc063fc9c84ad64223c3",
+  "invoiceSalesCases": [
+    {
+      "input": "12.50",
+      "valid": true,
+      "value": 12.5
+    },
+    {
+      "input": 0,
+      "valid": true,
+      "value": 0
+    },
+    {
+      "input": " ",
+      "valid": false
+    },
+    {
+      "input": null,
+      "valid": false
+    },
+    {
+      "input": "not-a-total",
+      "valid": false
+    },
+    {
+      "input": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "valid": false
+    }
+  ],
+  "inputDigest": "0ff613272e5adf5a7444f7aaafc4ef2f6739e7579ff0a2eb7302d5342042e82c",
+  "sourceDigests": {
+    "lib/invoice-filters.ts": "2143d001607604b71bce6c62506a722d9e4d8fbf88583ea77476aedcb98a8896",
+    "lib/costs.ts": "614b038f530ac8c789e0ff74b0eb07a46193496a59ed5a1cddda765eb19c92e1",
+    "lib/product-match.ts": "a3ccd36638867240c900bcc1124f48ec189531de1420ee6e1ad043d73ae76ffe",
+    "app/ui.tsx": "6ecdbad22f014670f228e0b11d3c98485867ada232d643816748950eb9fb279e",
+    "lib/sync.ts": "325cedd4162b180e46f25e83bd3fe6eff4a01a23230d8c31b5b4f223468549b7",
+    "lib/invoice-sales.ts": "d0c998206733ea90b46aea1a3e0908d40c6cb7d9002f7b8de93a0cc47f00f6f8",
+    "lib/sync-policy.ts": "474cc15a677fa6f5cf235f8263c0e8061d966e8b034f0f653b73439542459dd2"
+  },
+  "phases": [
+    {
+      "name": "initial",
+      "filters": {
+        "all": {
+          "ids": [
+            "1001",
+            "1002",
+            "1003",
+            "1004",
+            "1008",
+            "1009",
+            "1010",
+            "1011",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1018",
+            "1019",
+            "1020",
+            "1021",
+            "1022",
+            "1023",
+            "1024",
+            "1026",
+            "1027",
+            "1028"
+          ],
+          "count": 24,
+          "openCount": 22,
+          "closedCount": 1,
+          "unknownCount": 1,
+          "summaries": [
+            {
+              "currency": "CAD",
+              "sales": 30,
+              "knownSales": 30,
+              "cost": 6,
+              "profit": 24,
+              "margin": 80,
+              "count": 1,
+              "matchedCount": 1
+            },
+            {
+              "currency": "USD",
+              "sales": 2663,
+              "knownSales": 2443,
+              "cost": 61.5,
+              "profit": 2381.5,
+              "margin": 97.48260335652887,
+              "count": 23,
+              "matchedCount": 21
+            }
+          ]
+        },
+        "open": {
+          "ids": [
+            "1002",
+            "1003",
+            "1004",
+            "1008",
+            "1009",
+            "1010",
+            "1011",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1018",
+            "1019",
+            "1020",
+            "1022",
+            "1023",
+            "1024",
+            "1026",
+            "1027",
+            "1028"
+          ],
+          "count": 22,
+          "openCount": 22,
+          "closedCount": 0,
+          "unknownCount": 0,
+          "summaries": [
+            {
+              "currency": "CAD",
+              "sales": 30,
+              "knownSales": 30,
+              "cost": 6,
+              "profit": 24,
+              "margin": 80,
+              "count": 1,
+              "matchedCount": 1
+            },
+            {
+              "currency": "USD",
+              "sales": 2433,
+              "knownSales": 2213,
+              "cost": 57.5,
+              "profit": 2155.5,
+              "margin": 97.40171712607321,
+              "count": 21,
+              "matchedCount": 19
+            }
+          ]
+        },
+        "closed": {
+          "ids": [
+            "1001"
+          ],
+          "count": 1,
+          "openCount": 0,
+          "closedCount": 1,
+          "unknownCount": 0,
+          "summaries": [
+            {
+              "currency": "USD",
+              "sales": 120,
+              "knownSales": 120,
+              "cost": 2,
+              "profit": 118,
+              "margin": 98.33333333333333,
+              "count": 1,
+              "matchedCount": 1
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "id": "1001",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 120,
+          "cost": 2,
+          "profit": 118,
+          "margin": 98.33333333333333,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1001:10011"
+            }
+          ],
+          "status": "paid",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1002",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1002:10021"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1003",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 150,
+          "cost": 4,
+          "profit": 146,
+          "margin": 97.33333333333334,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1003:10031"
+            }
+          ],
+          "status": "overdue",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1004",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 200,
+          "cost": 2,
+          "profit": 198,
+          "margin": 99,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1004:10041"
+            }
+          ],
+          "status": "partially_paid",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1008",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 100,
+          "cost": 2,
+          "profit": 98,
+          "margin": 98,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1008:10081"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1009",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1009:10091"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1010",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 123,
+          "cost": 2,
+          "profit": 121,
+          "margin": 98.3739837398374,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1010:10101"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1011",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 100,
+          "cost": 2,
+          "profit": 98,
+          "margin": 98,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1011:10111"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1012",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2.5,
+          "profit": 107.5,
+          "margin": 97.72727272727273,
+          "lines": [
+            {
+              "sku": "SKU-LOOKUP",
+              "quantity": 2,
+              "itemId": "990",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1012:10121"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1013",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 18,
+          "profit": 92,
+          "margin": 83.63636363636363,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 3,
+              "itemId": "921",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1013:10131"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1014",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": null,
+          "profit": null,
+          "margin": null,
+          "lines": [
+            {
+              "sku": "UNKNOWN",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1014:10141"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1015",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 6,
+          "profit": 104,
+          "margin": 94.54545454545455,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "921",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1015:10151"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1016",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5.5,
+          "profit": 104.5,
+          "margin": 95,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1016:10161"
+            },
+            {
+              "sku": "",
+              "quantity": 3,
+              "name": "Named   PRODUCT",
+              "description": "Batch  A",
+              "unit": "Case",
+              "reference": "INV-ENG-1016:10162"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1017",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 1,
+          "profit": 109,
+          "margin": 99.0909090909091,
+          "lines": [
+            {
+              "sku": "SAMPLES-COST",
+              "quantity": 4,
+              "itemId": "901",
+              "name": "Samples",
+              "description": "2 x Fixture sample item",
+              "unit": "case",
+              "reference": "INV-ENG-1017:10171"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1018",
+          "date": "2026-10-10",
+          "currency": "CAD",
+          "sales": 30,
+          "cost": 6,
+          "profit": 24,
+          "margin": 80,
+          "lines": [
+            {
+              "sku": "CAD-A",
+              "quantity": 2,
+              "itemId": "930",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1018:10181"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1019",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1019:10191"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1020",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1020:10201"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1021",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1021:10211"
+            }
+          ],
+          "status": "",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1022",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1022:10221"
+            }
+          ],
+          "status": "draft",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1023",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1023:10231"
+            }
+          ],
+          "status": "cancelled",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1024",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0,
+          "profit": 110,
+          "margin": 100,
+          "lines": [
+            {
+              "sku": "ZERO-COST",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1024:10241"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1026",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0.5,
+          "profit": 109.5,
+          "margin": 99.54545454545455,
+          "lines": [
+            {
+              "sku": "",
+              "quantity": 1,
+              "name": "Named product",
+              "description": "Batch A",
+              "unit": "case",
+              "reference": "INV-ENG-1026:10261"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1027",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0,
+          "profit": 110,
+          "margin": 100,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 0,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1027:10271"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1028",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": null,
+          "profit": null,
+          "margin": null,
+          "lines": [
+            {
+              "sku": "",
+              "quantity": 1,
+              "itemId": "991",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1028:10281"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        }
+      ],
+      "buckets": [
+        {
+          "date": "2026-10-10",
+          "currency": "CAD",
+          "count": 1,
+          "sales": "30.00"
+        },
+        {
+          "date": "2026-10-10",
+          "currency": "USD",
+          "count": 23,
+          "sales": "2663.00"
+        }
+      ]
+    },
+    {
+      "name": "edits-resend-reassignment-and-void",
+      "filters": {
+        "all": {
+          "ids": [
+            "1001",
+            "1003",
+            "1004",
+            "1008",
+            "1009",
+            "1010",
+            "1011",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1018",
+            "1019",
+            "1020",
+            "1021",
+            "1022",
+            "1023",
+            "1024",
+            "1026",
+            "1027",
+            "1028"
+          ],
+          "count": 23,
+          "openCount": 21,
+          "closedCount": 1,
+          "unknownCount": 1,
+          "summaries": [
+            {
+              "currency": "CAD",
+              "sales": 30,
+              "knownSales": 30,
+              "cost": 6,
+              "profit": 24,
+              "margin": 80,
+              "count": 1,
+              "matchedCount": 1
+            },
+            {
+              "currency": "USD",
+              "sales": 2603,
+              "knownSales": 2383,
+              "cost": 63.5,
+              "profit": 2319.5,
+              "margin": 97.3352916491817,
+              "count": 22,
+              "matchedCount": 20
+            }
+          ]
+        },
+        "open": {
+          "ids": [
+            "1003",
+            "1004",
+            "1008",
+            "1009",
+            "1010",
+            "1011",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1018",
+            "1019",
+            "1020",
+            "1022",
+            "1023",
+            "1024",
+            "1026",
+            "1027",
+            "1028"
+          ],
+          "count": 21,
+          "openCount": 21,
+          "closedCount": 0,
+          "unknownCount": 0,
+          "summaries": [
+            {
+              "currency": "CAD",
+              "sales": 30,
+              "knownSales": 30,
+              "cost": 6,
+              "profit": 24,
+              "margin": 80,
+              "count": 1,
+              "matchedCount": 1
+            },
+            {
+              "currency": "USD",
+              "sales": 2373,
+              "knownSales": 2153,
+              "cost": 59.5,
+              "profit": 2093.5,
+              "margin": 97.23641430562007,
+              "count": 20,
+              "matchedCount": 18
+            }
+          ]
+        },
+        "closed": {
+          "ids": [
+            "1001"
+          ],
+          "count": 1,
+          "openCount": 0,
+          "closedCount": 1,
+          "unknownCount": 0,
+          "summaries": [
+            {
+              "currency": "USD",
+              "sales": 120,
+              "knownSales": 120,
+              "cost": 2,
+              "profit": 118,
+              "margin": 98.33333333333333,
+              "count": 1,
+              "matchedCount": 1
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "id": "1001",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 120,
+          "cost": 2,
+          "profit": 118,
+          "margin": 98.33333333333333,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1001:10011"
+            }
+          ],
+          "status": "paid",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1003",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 150,
+          "cost": 4,
+          "profit": 146,
+          "margin": 97.33333333333334,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1003:10031"
+            }
+          ],
+          "status": "overdue",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1004",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 200,
+          "cost": 2,
+          "profit": 198,
+          "margin": 99,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1004:10041"
+            }
+          ],
+          "status": "partially_paid",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1008",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 150,
+          "cost": 6,
+          "profit": 144,
+          "margin": 96,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 3,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1008:10081"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1009",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1009:10091"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1010",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 123,
+          "cost": 2,
+          "profit": 121,
+          "margin": 98.3739837398374,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1010:10101"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1011",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 100,
+          "cost": 2,
+          "profit": 98,
+          "margin": 98,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1011:10111"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1012",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2.5,
+          "profit": 107.5,
+          "margin": 97.72727272727273,
+          "lines": [
+            {
+              "sku": "SKU-LOOKUP",
+              "quantity": 2,
+              "itemId": "990",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1012:10121"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1013",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 18,
+          "profit": 92,
+          "margin": 83.63636363636363,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 3,
+              "itemId": "921",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1013:10131"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1014",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": null,
+          "profit": null,
+          "margin": null,
+          "lines": [
+            {
+              "sku": "UNKNOWN",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1014:10141"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1015",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 6,
+          "profit": 104,
+          "margin": 94.54545454545455,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "921",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1015:10151"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1016",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5.5,
+          "profit": 104.5,
+          "margin": 95,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1016:10161"
+            },
+            {
+              "sku": "",
+              "quantity": 3,
+              "name": "Named   PRODUCT",
+              "description": "Batch  A",
+              "unit": "Case",
+              "reference": "INV-ENG-1016:10162"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1017",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 1,
+          "profit": 109,
+          "margin": 99.0909090909091,
+          "lines": [
+            {
+              "sku": "SAMPLES-COST",
+              "quantity": 4,
+              "itemId": "901",
+              "name": "Samples",
+              "description": "2 x Fixture sample item",
+              "unit": "case",
+              "reference": "INV-ENG-1017:10171"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1018",
+          "date": "2026-10-10",
+          "currency": "CAD",
+          "sales": 30,
+          "cost": 6,
+          "profit": 24,
+          "margin": 80,
+          "lines": [
+            {
+              "sku": "CAD-A",
+              "quantity": 2,
+              "itemId": "930",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1018:10181"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1019",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1019:10191"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "South representative"
+        },
+        {
+          "id": "1020",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1020:10201"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1021",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1021:10211"
+            }
+          ],
+          "status": "",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1022",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1022:10221"
+            }
+          ],
+          "status": "draft",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1023",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2,
+          "profit": 108,
+          "margin": 98.18181818181819,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1023:10231"
+            }
+          ],
+          "status": "cancelled",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1024",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0,
+          "profit": 110,
+          "margin": 100,
+          "lines": [
+            {
+              "sku": "ZERO-COST",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1024:10241"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1026",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0.5,
+          "profit": 109.5,
+          "margin": 99.54545454545455,
+          "lines": [
+            {
+              "sku": "",
+              "quantity": 1,
+              "name": "Named product",
+              "description": "Batch A",
+              "unit": "case",
+              "reference": "INV-ENG-1026:10261"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1027",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0,
+          "profit": 110,
+          "margin": 100,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 0,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1027:10271"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1028",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": null,
+          "profit": null,
+          "margin": null,
+          "lines": [
+            {
+              "sku": "",
+              "quantity": 1,
+              "itemId": "991",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1028:10281"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        }
+      ],
+      "buckets": [
+        {
+          "date": "2026-10-10",
+          "currency": "CAD",
+          "count": 1,
+          "sales": "30.00"
+        },
+        {
+          "date": "2026-10-10",
+          "currency": "USD",
+          "count": 22,
+          "sales": "2603.00"
+        }
+      ]
+    },
+    {
+      "name": "current-catalog-revaluation",
+      "filters": {
+        "all": {
+          "ids": [
+            "1001",
+            "1003",
+            "1004",
+            "1008",
+            "1009",
+            "1010",
+            "1011",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1018",
+            "1019",
+            "1020",
+            "1021",
+            "1022",
+            "1023",
+            "1024",
+            "1026",
+            "1027",
+            "1028"
+          ],
+          "count": 23,
+          "openCount": 21,
+          "closedCount": 1,
+          "unknownCount": 1,
+          "summaries": [
+            {
+              "currency": "CAD",
+              "sales": 30,
+              "knownSales": 30,
+              "cost": 6,
+              "profit": 24,
+              "margin": 80,
+              "count": 1,
+              "matchedCount": 1
+            },
+            {
+              "currency": "USD",
+              "sales": 2603,
+              "knownSales": 2383,
+              "cost": 114.5,
+              "profit": 2268.5,
+              "margin": 95.19513218631977,
+              "count": 22,
+              "matchedCount": 20
+            }
+          ]
+        },
+        "open": {
+          "ids": [
+            "1003",
+            "1004",
+            "1008",
+            "1009",
+            "1010",
+            "1011",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1018",
+            "1019",
+            "1020",
+            "1022",
+            "1023",
+            "1024",
+            "1026",
+            "1027",
+            "1028"
+          ],
+          "count": 21,
+          "openCount": 21,
+          "closedCount": 0,
+          "unknownCount": 0,
+          "summaries": [
+            {
+              "currency": "CAD",
+              "sales": 30,
+              "knownSales": 30,
+              "cost": 6,
+              "profit": 24,
+              "margin": 80,
+              "count": 1,
+              "matchedCount": 1
+            },
+            {
+              "currency": "USD",
+              "sales": 2373,
+              "knownSales": 2153,
+              "cost": 104.5,
+              "profit": 2048.5,
+              "margin": 95.14630747793777,
+              "count": 20,
+              "matchedCount": 18
+            }
+          ]
+        },
+        "closed": {
+          "ids": [
+            "1001"
+          ],
+          "count": 1,
+          "openCount": 0,
+          "closedCount": 1,
+          "unknownCount": 0,
+          "summaries": [
+            {
+              "currency": "USD",
+              "sales": 120,
+              "knownSales": 120,
+              "cost": 5,
+              "profit": 115,
+              "margin": 95.83333333333334,
+              "count": 1,
+              "matchedCount": 1
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "id": "1001",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 120,
+          "cost": 5,
+          "profit": 115,
+          "margin": 95.83333333333334,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1001:10011"
+            }
+          ],
+          "status": "paid",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1003",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 150,
+          "cost": 10,
+          "profit": 140,
+          "margin": 93.33333333333333,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1003:10031"
+            }
+          ],
+          "status": "overdue",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1004",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 200,
+          "cost": 5,
+          "profit": 195,
+          "margin": 97.5,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1004:10041"
+            }
+          ],
+          "status": "partially_paid",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1008",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 150,
+          "cost": 15,
+          "profit": 135,
+          "margin": 90,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 3,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1008:10081"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1009",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5,
+          "profit": 105,
+          "margin": 95.45454545454545,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1009:10091"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1010",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 123,
+          "cost": 5,
+          "profit": 118,
+          "margin": 95.9349593495935,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1010:10101"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1011",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 100,
+          "cost": 5,
+          "profit": 95,
+          "margin": 95,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1011:10111"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1012",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 2.5,
+          "profit": 107.5,
+          "margin": 97.72727272727273,
+          "lines": [
+            {
+              "sku": "SKU-LOOKUP",
+              "quantity": 2,
+              "itemId": "990",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1012:10121"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1013",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 18,
+          "profit": 92,
+          "margin": 83.63636363636363,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 3,
+              "itemId": "921",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1013:10131"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1014",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": null,
+          "profit": null,
+          "margin": null,
+          "lines": [
+            {
+              "sku": "UNKNOWN",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1014:10141"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1015",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 6,
+          "profit": 104,
+          "margin": 94.54545454545455,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "921",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1015:10151"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1016",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 11.5,
+          "profit": 98.5,
+          "margin": 89.54545454545455,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 2,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1016:10161"
+            },
+            {
+              "sku": "",
+              "quantity": 3,
+              "name": "Named   PRODUCT",
+              "description": "Batch  A",
+              "unit": "Case",
+              "reference": "INV-ENG-1016:10162"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1017",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 1,
+          "profit": 109,
+          "margin": 99.0909090909091,
+          "lines": [
+            {
+              "sku": "SAMPLES-COST",
+              "quantity": 4,
+              "itemId": "901",
+              "name": "Samples",
+              "description": "2 x Fixture sample item",
+              "unit": "case",
+              "reference": "INV-ENG-1017:10171"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1018",
+          "date": "2026-10-10",
+          "currency": "CAD",
+          "sales": 30,
+          "cost": 6,
+          "profit": 24,
+          "margin": 80,
+          "lines": [
+            {
+              "sku": "CAD-A",
+              "quantity": 2,
+              "itemId": "930",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1018:10181"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1019",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5,
+          "profit": 105,
+          "margin": 95.45454545454545,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1019:10191"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "South representative"
+        },
+        {
+          "id": "1020",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5,
+          "profit": 105,
+          "margin": 95.45454545454545,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1020:10201"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1021",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5,
+          "profit": 105,
+          "margin": 95.45454545454545,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1021:10211"
+            }
+          ],
+          "status": "",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1022",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5,
+          "profit": 105,
+          "margin": 95.45454545454545,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1022:10221"
+            }
+          ],
+          "status": "draft",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1023",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 5,
+          "profit": 105,
+          "margin": 95.45454545454545,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1023:10231"
+            }
+          ],
+          "status": "cancelled",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1024",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0,
+          "profit": 110,
+          "margin": 100,
+          "lines": [
+            {
+              "sku": "ZERO-COST",
+              "quantity": 1,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1024:10241"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1026",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0.5,
+          "profit": 109.5,
+          "margin": 99.54545454545455,
+          "lines": [
+            {
+              "sku": "",
+              "quantity": 1,
+              "name": "Named product",
+              "description": "Batch A",
+              "unit": "case",
+              "reference": "INV-ENG-1026:10261"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1027",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": 0,
+          "profit": 110,
+          "margin": 100,
+          "lines": [
+            {
+              "sku": "SKU-A",
+              "quantity": 0,
+              "itemId": "901",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1027:10271"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        },
+        {
+          "id": "1028",
+          "date": "2026-10-10",
+          "currency": "USD",
+          "sales": 110,
+          "cost": null,
+          "profit": null,
+          "margin": null,
+          "lines": [
+            {
+              "sku": "",
+              "quantity": 1,
+              "itemId": "991",
+              "name": "Fixture product",
+              "description": "",
+              "unit": "case",
+              "reference": "INV-ENG-1028:10281"
+            }
+          ],
+          "status": "sent",
+          "salespersonName": "North representative"
+        }
+      ],
+      "buckets": [
+        {
+          "date": "2026-10-10",
+          "currency": "CAD",
+          "count": 1,
+          "sales": "30.00"
+        },
+        {
+          "date": "2026-10-10",
+          "currency": "USD",
+          "count": 22,
+          "sales": "2603.00"
+        }
+      ]
+    }
+  ],
+  "providerReads": 31,
+  "itemReads": [
+    "items/991",
+    "items/990"
+  ],
+  "scenarioCount": 28
+}

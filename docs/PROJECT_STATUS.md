@@ -1,6 +1,15 @@
 # Project status
 
-Updated: November 13, 2026 (America/Los_Angeles).
+Updated: November 17, 2026 (America/Los_Angeles).
+
+## Management-compatible operational invoice engine · November 16
+
+Codex is the scoped Prompt #15 implementation lead on **feature/sales-crm-management-engine**, based on verified `85ff112`. Reuse pinned Management `f8da43c` sync/calculation semantics, the existing CRM reader/durable queue, Prompt #14 source authorization and the Operational/Verified selector. Scope is synthetic source responses, current operational snapshots, scoped cost estimates, parity tests and readiness documentation. No real tenant/binding/account changes, live API/database reads, Samples/OCR activation, import, scheduler, push, merge or deployment. Shared identity/Marketing and sales/accounting owners review future live consumers. Implementation and synthetic verification are complete. [Management engine report](SALES_CRM_MANAGEMENT_ENGINE.md)
+
+- Ported Management eligibility/status/current-total validation and reused management-profit.ts. Adapted the existing durable queue for source-bound operational current/history, SKU fallback, bounded authenticated manual sync, retries/checkpoints, pause/lease fencing and scoped read views. The existing reporting selector and shared line component display optional current-cost estimates.
+- Passed 458 Vitest checks across 22 files, 62 Chromium checks across seven isolated modes, TypeScript and build. Independent pinned-source comparison covers 28 invoice scenarios across three phases, 48 parity checks and the preserved 414 Operational / 300 Verified fixture. Lint is unconfigured.
+- Reporting migration 006 was applied/reapplied only on disposable synthetic stores; no identity migration or actual administrator/Zoho credential change. No live reads/imports, binding activation, scheduler, Samples/OCR, push, main merge or deployment.
+- Next: separately approve actual tenant/member/mapping/private staging and a narrow live adapter/worker/request budget under Prompt #16. Consider a separately authorized private read-only Management export. Shared main authentication/schema/routing conflicts still require review before deployment.
 
 ## Secure tenant authorization · November 13
 

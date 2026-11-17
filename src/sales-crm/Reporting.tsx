@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   datePresets, defaultRange, parseRange, rangeParams, reportingApi, validateCustomDates,
   type CalendarRange, type CurrencyTotal, type DatePreset, type InvoiceSort, type PaymentFilter,
-  type RangeSelection, type ReportingInvoiceDetail, type ReportingPage,
+  type RangeSelection, type ReportingInvoiceDetail, type ReportingPage, type InvoiceLine,
 } from '../../shared/reporting';
 import { salesCrmPath } from '../../shared/sales-crm';
 import { managementInvoiceLineName } from '../../shared/management-invoice-line';
@@ -245,6 +245,18 @@ function InvoicePdf({ path }: { path: string }) {
     : <p role="status">Loading invoice PDF…</p>;
 }
 
+export function InvoiceLines({lines,currency}:{lines:readonly InvoiceLine[];currency:string}){
+ const priced=(value:string|null)=>value===null?'Unavailable':money(currency,value);
+ return <div className="reporting-table" tabIndex={0} role="region" aria-label="Invoice line items">
+  <table><thead><tr>{['Product','SKU','Quantity','Unit price','Discount','Line total'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+   <tbody>{lines.map((line,index)=><tr key={line.lineId??'position-'+index}><th scope="row">
+    {managementInvoiceLineName(line.name,line.description)}{line.name&&line.description&&<small>{line.description}</small>}</th>
+    <td>{line.sku??'Unknown'}</td><td>{line.quantity} {line.unit}</td><td>{priced(line.unitPrice)}</td>
+    <td>{line.discountAmount===null?line.discount??'Unavailable':priced(line.discountAmount)}</td><td>{priced(line.amount)}</td>
+   </tr>)}</tbody></table>
+ </div>;
+}
+
 function InvoiceTabs({ row, path, timeZone }: { row: ReportingInvoiceDetail; path: string; timeZone: string }) {
   const [active, setActive] = useState(0);
   const priced = (value: string | null) => value === null ? 'Unavailable' : money(row.currency, value);
@@ -267,19 +279,7 @@ function InvoiceTabs({ row, path, timeZone }: { row: ReportingInvoiceDetail; pat
         {row.lineState === 'difference' && <p role="status">{row.subtotalDifference === null
           ? 'The current line totals could not be reconciled with the invoice subtotal.'
           : 'Difference between the invoice subtotal and supported line totals: ' + priced(row.subtotalDifference)}</p>}
-        {row.lineItems.length > 0 && <div className="reporting-table" tabIndex={0} role="region" aria-label="Invoice line items">
-          <table><thead><tr>
-            {['Product', 'SKU', 'Quantity', 'Unit price', 'Discount', 'Line total'].map(label => <th key={label} scope="col">{label}</th>)}
-          </tr></thead><tbody>{row.lineItems.map((line, index) => <tr key={line.lineId ?? 'position-' + index}>
-            <th scope="row">
-              {managementInvoiceLineName(line.name, line.description)}
-              {line.name && line.description && <small>{line.description}</small>}
-            </th>
-            <td>{line.sku ?? 'Unknown'}</td><td>{line.quantity} {line.unit}</td><td>{priced(line.unitPrice)}</td>
-            <td>{line.discountAmount === null ? line.discount ?? 'Unavailable' : priced(line.discountAmount)}</td>
-            <td>{priced(line.amount)}</td>
-          </tr>)}</tbody></table>
-        </div>}
+        {row.lineItems.length > 0 && <InvoiceLines lines={row.lineItems} currency={row.currency} />}
         {row.lineState === 'reconciled' && row.lineItems.length === 0 && <p>This invoice has no line items.</p>}
         <p>Current invoice subtotal · {priced(row.currentSubtotal)}
           {row.invoiceDiscount !== null && <> · Invoice discount {priced(row.invoiceDiscount)}</>}

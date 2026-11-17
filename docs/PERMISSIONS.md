@@ -87,3 +87,12 @@ Source: the user's Prompt #14. This implemented synthetic boundary extends the e
 Every financial query applies scope in SQL, including totals, lists, details, lines, fixture PDFs, payment fields, search and export-shaped results. Reconciliation/sync rehearsal is administrator-only. Membership/global disablement, session revocation/expiry, team change and binding revocation take effect on future authorization checks. Frozen verified credit is not rewritten by current mapping/customer reassignment.
 
 The future shared-customer rule qualifies R01 only when that separate feature is reviewed/implemented. No Customers/Leads API, broad customer browsing, Marketing financial role or new live capability is introduced now. Existing assigned-account release and warehouse data projection remain unchanged. [Authorization guide](SALES_CRM_TENANT_AUTHORIZATION.md)
+
+
+## Prompt #15 operational engine enforcement, November 17, 2026
+
+Operational financial reads reuse Prompt #14 relevant membership/source scopes: company administrator, current manager team/own credit, and representative stable source IDs. Query predicates apply before totals, line/payment details, search/export-shaped views and fixture PDF delivery. Exception counts use the same scoped rows.
+
+Authenticated manual sync/status/pause requires administrator sync capability. POST mutations additionally require password session, origin/CSRF, strict budgets and server-fixed source. Current catalog writes are private, synthetic administrator/reconciliation operations; no public cost upload route is enabled. Background workload is sync-only and remains tied to current issuer/membership/binding revision.
+
+No OAuth token, binding alone, shared customer profile, Marketing role or client role/organization selector confers financial authority. Live source/capabilities, real account/binding activation, schedulers, commissions, OCR and Samples remain off. Broader Operational Open status does not establish a payment balance or collections authority. [Full operational contract](SALES_CRM_MANAGEMENT_ENGINE.md)

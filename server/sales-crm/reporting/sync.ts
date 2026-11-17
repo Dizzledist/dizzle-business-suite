@@ -13,23 +13,37 @@ type Reader = Pick<ZohoInvoiceReader, 'organizationId' | 'listInvoicePage' | 'ge
 type QueueItem = { invoice_id: string; revision: number; attempts: number };
 type Checkpoint = { next_page: number; initial_done: number };
 
+// Optional adapter reuses this durable queue/lease without changing existing recognition.
+export interface ReportingSyncHooks {
+ guard?:()=>void;
+ resolve?:(invoiceId:string)=>Promise<import('../zoho/invoice').ZohoInvoice|null>;
+ apply?:(invoice:import('../zoho/invoice').ZohoInvoice|null,invoiceId:string,at:number)=>void;
+ discovered?:()=>void;
+ enqueued?:(invoiceIds:readonly string[])=>void;
+}
+
 class LeaseLost extends Error {}
 
 export class ReportingSync {
   private readonly organization: string;
+  private activeLease:string|undefined;
   constructor(
     private readonly db: DatabaseSync,
     private readonly reader: Reader,
     private readonly now: () => number = Date.now,
     private readonly evidence: ReadonlyMap<string, RecognitionEvidence> = new Map(),
+    private readonly hooks:ReportingSyncHooks = {},
   ) {
+    this.hooks.guard?.();
     this.organization = reader.organizationId;
     this.db.prepare('INSERT OR IGNORE INTO reporting_sync_state (organization_id) VALUES (?)').run(this.organization);
   }
 
   enqueueChanges(invoiceIds: readonly string[]) {
     if (invoiceIds.length > 100 || invoiceIds.some(id => !validId.test(id))) throw new RangeError('Invalid change batch.');
+    this.hooks.guard?.();
     transaction(this.db, () => {
+      this.hooks.enqueued?.(invoiceIds);
       const enqueue = this.db.prepare(`INSERT INTO reporting_sync_queue (organization_id, invoice_id) VALUES (?, ?)
         ON CONFLICT (organization_id, invoice_id) DO UPDATE SET revision = revision + 1, attempts = 0,
           next_attempt_at = 0, error_category = NULL`);
@@ -38,6 +52,7 @@ export class ReportingSync {
   }
 
   private locked<T>(lease: string, work: () => T) {
+    this.hooks.guard?.();
     return transaction(this.db, () => {
       const at = this.now();
       const update = this.db.prepare(`UPDATE reporting_sync_state SET lease_until = ?
@@ -47,14 +62,21 @@ export class ReportingSync {
     });
   }
 
+  heartbeat(){
+    if(!this.activeLease)throw new LeaseLost();
+    this.locked(this.activeLease,()=>undefined);
+  }
+
   async run(mode: 'initial' | 'incremental', maxRecords = 20, maxPages = 1) {
     if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 100 ||
         !Number.isInteger(maxPages) || maxPages < 1 || maxPages > 5) throw new RangeError('Invalid sync limits.');
+    this.hooks.guard?.();
     const lease = randomUUID();
     const at = this.now();
     const acquired = this.db.prepare(`UPDATE reporting_sync_state SET lease = ?, lease_until = ?, status = 'running'
       WHERE organization_id = ? AND (lease IS NULL OR lease_until <= ?)`).run(lease, at + leaseDuration, this.organization, at);
     if (acquired.changes !== 1) return 'busy';
+    this.activeLease=lease;
 
     let lastError: string | null = null;
     let processed = 0;
@@ -69,6 +91,7 @@ export class ReportingSync {
         if (result.invoiceIds.length > pageSize || result.invoiceIds.some(id => !validId.test(id)) ||
             (result.hasMore && !result.invoiceIds.length)) throw new ZohoReadError('invalid-response');
         this.locked(lease, () => {
+          this.hooks.discovered?.();
           const queue = this.db.prepare('INSERT OR IGNORE INTO reporting_sync_queue (organization_id, invoice_id) VALUES (?, ?)');
           for (const id of result.invoiceIds) queue.run(this.organization, id);
           this.db.prepare(`UPDATE reporting_sync_state SET next_page = ?, initial_done = ?
@@ -82,21 +105,26 @@ export class ReportingSync {
       for (const job of due) {
         this.locked(lease, () => undefined);
         try {
-          const invoice = await this.reader.getInvoice(job.invoice_id);
-          if (invoice.organizationId !== this.organization || invoice.invoiceId !== job.invoice_id) {
+          const invoice = this.hooks.resolve ? await this.hooks.resolve(job.invoice_id) : await this.reader.getInvoice(job.invoice_id);
+          if (invoice && (invoice.organizationId !== this.organization || invoice.invoiceId !== job.invoice_id)) {
             throw new ZohoReadError('invalid-response');
           }
           this.locked(lease, () => {
             const deleted = this.db.prepare(`DELETE FROM reporting_sync_queue
               WHERE organization_id = ? AND invoice_id = ? AND revision = ?`).run(this.organization, job.invoice_id, job.revision);
             if (deleted.changes !== 1) return;
-            upsertInvoice(this.db, invoice, this.evidence.get(job.invoice_id) ?? { status: 'pending' }, this.now());
+            if (this.hooks.apply) this.hooks.apply(invoice,job.invoice_id,this.now());
+            else {
+              if (!invoice) throw new ZohoReadError('invalid-response');
+              upsertInvoice(this.db, invoice, this.evidence.get(job.invoice_id) ?? { status: 'pending' }, this.now());
+            }
             this.db.prepare(`UPDATE reporting_sync_state SET records_processed = records_processed + 1
               WHERE organization_id = ?`).run(this.organization);
             processed++;
           });
         } catch (error) {
           if (error instanceof LeaseLost) throw error;
+          if (error instanceof ZohoReadError && error.kind === 'scan-limit') break;
           lastError = errorCategory(error);
           const attempts = job.attempts + 1;
           this.locked(lease, () => {
@@ -112,7 +140,7 @@ export class ReportingSync {
       }
     } catch (error) {
       if (error instanceof LeaseLost) return 'interrupted';
-      lastError = errorCategory(error);
+      lastError = error instanceof ZohoReadError && error.kind === 'scan-limit' ? null : errorCategory(error);
     }
 
     try {

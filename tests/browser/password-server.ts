@@ -6,6 +6,12 @@ import { isSalesPasswordEnabled } from '../../shared/sales-auth';
 import { isSalesCrmEnabled } from '../../shared/sales-crm';
 import { localPorts } from '../../shared/local-ports';
 import { seedTenantMembers, fixturePolicy } from '../fixtures/tenant-authorization';
+import { financialCapabilities } from '../../shared/tenant-authorization';
+import { isManagementEngineEnabled } from '../../shared/management-engine';
+import { ManagementInvoiceSync } from '../../server/sales-crm/reporting/management-sync';
+import { openSyntheticFinancialStore } from '../../server/sales-crm/reporting/authorized-source';
+import type { ManagementContext } from '../../server/sales-crm/reporting/management-routes';
+import { syntheticEngineResponses,writeEngineCatalog,engineInput } from '../fixtures/management-engine';
 import { samplePassword, samplePasswordEmail } from '../fixtures/password-browser';
 
 if (process.env.NODE_ENV !== 'test' || process.env.DIZZLE_E2E_PASSWORD !== 'true' ||
@@ -13,8 +19,10 @@ if (process.env.NODE_ENV !== 'test' || process.env.DIZZLE_E2E_PASSWORD !== 'true
   throw new Error('The password browser server requires explicit synthetic test mode.');
 }
 const ports = localPorts(process.env);
-const tenantReview = process.env.SALES_TENANT_AUTHORIZATION_ENABLED === 'true';
-const identity = openSalesIdentity(':memory:', Date.now, tenantReview ? fixturePolicy : undefined);
+const managementEnabled=isManagementEngineEnabled(process.env);
+let management:ManagementContext|undefined;
+const tenantReview = process.env.SALES_TENANT_AUTHORIZATION_ENABLED === 'true'||managementEnabled;
+const identity = openSalesIdentity(':memory:', Date.now, tenantReview ? fixturePolicy : undefined,managementEnabled?financialCapabilities:[]);
 const passwords = await createPasswordAuth(identity);
 const setup = identity.bootstrapPasswordAdministrator('demo-o1', {
   name: 'Sample Password Admin', email: samplePasswordEmail, department: 'sales', team: null,
@@ -29,9 +37,17 @@ if (tenantReview) {
       verificationReference:'synthetic-mapping-review',expectedRevision:0});
   }
   identity.tenant.observeSyntheticSalespeople(seeded.source, ['501','502','503','999']);
+  if(managementEnabled){
+    identity.changeZohoBinding(reviewer,{action:'approve',expectedRevision:0,approvalReference:fixturePolicy.approvalReference});
+    const store=openSyntheticFinancialStore(':memory:',seeded.source),data=syntheticEngineResponses();
+    writeEngineCatalog(identity,{sessionToken:reviewer},store,data.catalog);
+    const clock=()=>Date.parse(engineInput.now);
+    await new ManagementInvoiceSync(identity,{sessionToken:reviewer},store,data.source(),clock).run({mode:'scan',maxRecords:100,maxPages:5,maxRequests:100});
+    management={store,source:()=>data.source(),now:clock};
+  }
 }
 const reporting = await createSyntheticReporting({ path: ':memory:' });
-const server = createApi(undefined, undefined, reporting, identity, { ports, passwords });
+const server = createApi(undefined, undefined, reporting, identity, { ports, passwords, management });
 server.listen(ports.api, '127.0.0.1');
-server.once('close', () => { reporting.db.close(); identity.close(); });
+server.once('close', () => { reporting.db.close(); management?.store.db.close(); identity.close(); });
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => server.close());

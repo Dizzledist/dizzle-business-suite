@@ -1,3 +1,4 @@
+import type { OperationalResult } from './management-engine';
 import { isSalesCrmEnabled } from './sales-crm';
 import type { ReportRange, CurrencyTotal, PaymentFilter } from './reporting';
 import type { VerificationState } from './reconciliation';
@@ -20,6 +21,7 @@ export interface MethodReport {
   verification: string; commissionEligible: boolean; totals: CurrencyTotal[] | null; count: number;
   unverifiedCount: number; missingCurrentSnapshots: number;
   invoices: {id:string;number:string;date:string;currency:string;amount:string;status:string}[];
+  management?:OperationalResult;
 }
 export type EvidenceKind = 'original-email' | 'original-pdf' | 'current-pdf' | 'archived-revision' |
   'verified-export' | 'mail-acceptance' | 'delivery-event' | 'opened-event' | 'manual-record';

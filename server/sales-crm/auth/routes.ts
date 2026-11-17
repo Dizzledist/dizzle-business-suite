@@ -16,11 +16,13 @@ import { isTenantAuthorizationEnabled } from '../../../shared/tenant-authorizati
 import { evidenceApi, methodsApi, isHistoricalEvidenceEnabled } from '../../../shared/historical-evidence';
 import { reportingMethod } from '../reporting/methods';
 import { evidenceRoute } from '../reporting/documents';
+import { managementApi,isManagementEngineEnabled } from '../../../shared/management-engine';
+import { managementRoute,managementMethod,type ManagementContext } from '../reporting/management-routes';
 
 export async function getAuthenticatedSalesCrm(
   req: IncomingMessage, res: ServerResponse, url: URL, identity: SalesIdentityStore | undefined,
   reporting: SyntheticReporting | undefined, origins: readonly string[],
-  passwordMode: boolean, passwords?: PasswordAuth,
+  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,
 ) {
   if (!identity) throw new ApiError(503, 'Company sign-in is unavailable.');
   if (req.headers['x-demo-identity'] !== undefined) throw new ApiError(401, 'Company sign-in required.');
@@ -35,6 +37,15 @@ export async function getAuthenticatedSalesCrm(
     identity.logout(token);
     res.setHeader('Set-Cookie', sessionCookie(null));
     return { signedOut: true };
+  }
+
+  if (url.pathname === managementApi || url.pathname.startsWith(managementApi+'/')) {
+    if(!passwordMode)throw new ApiError(403,'Company password session required.');
+    return managementRoute(req,url,identity,token,management,origins);
+  }
+  if (url.pathname === methodsApi && url.searchParams.get('basis')==='operational' && management && isManagementEngineEnabled(process.env)) {
+    if(!passwordMode||req.method!=='GET')throw new ApiError(403,'Company password session required.');
+    return managementMethod(identity,token,management,url);
   }
 
   if (url.pathname === methodsApi || url.pathname === evidenceApi || url.pathname.startsWith(evidenceApi + '/')) {

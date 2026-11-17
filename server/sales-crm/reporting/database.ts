@@ -14,6 +14,7 @@ export function openReportingDatabase(path: string) {
     new URL('./migrations/003-revenue-evidence.sql', import.meta.url),
     new URL('./migrations/004-historical-documents.sql', import.meta.url),
     new URL('./migrations/005-source-boundary.sql', import.meta.url),
+    new URL('./migrations/006-management-operational.sql', import.meta.url),
   ]);
 }
 

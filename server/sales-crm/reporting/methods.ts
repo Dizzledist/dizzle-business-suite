@@ -7,6 +7,9 @@ import { managementQualifies } from './reconciliation';
 import { getScopedReporting } from './routes';
 import { demoOrganization, decimalAmount, moneyUnits } from './model';
 import { transaction } from './database';
+import { isManagementEngineEnabled } from '../../../shared/management-engine';
+import { operationalView,summarizeOperational,matchesManagementStatus } from './management-operational';
+import { loadManagementCatalog } from './management-store';
 
 export function reportingMethod(url:URL, reporting:SyntheticReporting|undefined, tenant:string):MethodReport {
  if(tenant!==demoOrganization)throw new ApiError(403,'Synthetic reporting is unavailable for this tenant.');
@@ -34,6 +37,7 @@ export function reportingMethod(url:URL, reporting:SyntheticReporting|undefined,
   const incomplete=range.selected.from<reporting.coverageFrom;
   const knownCoverage=state?.initial_done===1&&state.status==='complete'&&!incomplete&&missing===0;
   let totals:CurrencyTotal[]=[],invoices:MethodReport['invoices']=[],count=0;
+  let management:MethodReport['management'];
   if(basis==='verified'){
    const params=rangeParams(selection);params.set('payment',payment);
    const verified=getScopedReporting(new URL('http://localhost'+reportingApi+'?'+params),reporting,{organizationId:tenant,credit:'all'},true) as ReportingPage;
@@ -43,9 +47,7 @@ export function reportingMethod(url:URL, reporting:SyntheticReporting|undefined,
   }else{
    const selected=snapshots.filter(source=>managementQualifies(source,range.selected.start,range.selected.end,
     reporting.calendar.localDate(reporting.now()),reporting.coverageStart)).filter(source=>{
-     // Management: paid is Closed; every other nonempty status is Open.
-     const status=source.status.trim().toLowerCase();
-     return payment==='all'||payment==='closed'&&status==='paid'||payment==='open'&&!!status&&status!=='paid';
+     return matchesManagementStatus(source.status,payment as PaymentFilter);
     });
    const grouped=new Map<string,{value:bigint;count:number}>();
    for(const source of selected){
@@ -53,6 +55,13 @@ export function reportingMethod(url:URL, reporting:SyntheticReporting|undefined,
     value.value+=moneyUnits(source.total);value.count++;grouped.set(source.currency,value);
    }
    totals=[...grouped].sort(([a],[b])=>a.localeCompare(b)).map(([currency,value])=>({currency,subtotal:decimalAmount(value.value),count:value.count}));
+   if(isManagementEngineEnabled(process.env)){
+    const views=selected.map(source=>operationalView(source,source.lineItems,loadManagementCatalog(reporting.db,tenant,source.currency)));
+    management={source:'synthetic',basis:'operational',liveAccess:false,commissionEligible:false,payment:payment as PaymentFilter,
+     ...summarizeOperational(views),invoices:views.slice(0,20),completeness:knownCoverage?'complete':'incomplete',
+     lastSuccessfulSync:typeof state?.last_success_at==='number'?new Date(state.last_success_at).toISOString():null,exceptions:0,
+     estimateLabel:'Current-cost operational estimates; not historical accounting profit.'};
+   }
    count=selected.length;
    invoices=selected.slice(0,20).map(source=>({id:source.invoiceId,number:source.invoiceNumber,date:source.invoiceDate!,
     currency:source.currency,amount:source.total,status:source.status}));
@@ -66,7 +75,7 @@ export function reportingMethod(url:URL, reporting:SyntheticReporting|undefined,
    lastSuccessfulSync:typeof state?.last_success_at==='number'?new Date(state.last_success_at).toISOString():null,
    lastObservedAt:last?new Date(last).toISOString():null,
    verification:basis==='verified'?'Only independently verified recognition qualifies.':'Operational eligibility is provisional and does not verify first-send revenue.',
-   commissionEligible:false,totals:knownCoverage&&(basis==='operational'||count>0||!unverified)?totals:null,
+   ...(management?{management}:{}),commissionEligible:false,totals:knownCoverage&&(basis==='operational'||count>0||!unverified)?totals:null,
    count,unverifiedCount:unverified,missingCurrentSnapshots:missing,invoices};
  };
  return basis==='operational'?transaction(reporting.db,calculate,'read'):calculate();

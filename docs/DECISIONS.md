@@ -158,3 +158,16 @@ The internal CRM organization and external Zoho organization 821729823 are disti
 The user's future customer-profile rule qualifies the earlier assigned-account visibility policy only for a later reviewed shared-customer implementation: organization-shared customer profile access must not grant other reps' financial totals or commissions. This does not change today's account/warehouse rules or implement Customers/Leads. Financial scope remains company-wide administrator, authorized manager team and personal representative credit. Operational Sales keeps invoice-date/current-total eligibility; Verified Sales retains independently verified original send/subtotal/credit. Both live modes remain disabled.
 
 The v2 binding event ledger becomes authoritative after identity migration 004; legacy binding rows are historical checkpoints. Do not run old and new checkouts against the same upgraded identity file. A real upgrade needs stopped writers, private backup/rehearsal and explicit approval. [Design and remaining gates](SALES_CRM_TENANT_AUTHORIZATION.md)
+
+
+## Prompt #15 Management engine integration, November 17, 2026
+
+Source: the user's actual Prompt #15, received November 16. It supersedes the earlier proposed Prompt #15 live-staging recommendation in the Prompt #14 handoff. This milestone reuses/adapts pinned Management source with synthetic data only; a separately controlled live import is now proposed for Prompt #16.
+
+Codex is the scoped implementation lead on feature/sales-crm-management-engine from exact 85ff112af9db0886ac1fc1cfb0c05248745a61c6, in a new separate worktree. Main 928a45c is comparison-only; Management local/remote f8da43c is read-only. This explicitly supersedes the generic main-based start and push/PR instruction for this task. No push, merge, rebase or deployment is authorized.
+
+Operational Sales uses invoice date/current final total, emailed/non-void eligibility and the actual broad Management status classifier. Emailed drafts/cancellations remain Open after eligibility, missing status stays Unknown, and partial balance is independent. Costs use the current currency-scoped catalog and existing adapted calculation, with missing costs unknown and verified zero valid. Profit estimates are not historical accounting profit or commissions.
+
+Operational current rows/history are separate from recognized/evidence records; source exclusion never deletes frozen history. Reuse the existing durable queue with guarded hooks, independent physical read budgets, source-bound stores, pause/execution fences and current employee/team/binding checks. Only injected test-mode source responses can run this milestone; normal startup has no operational source context.
+
+All live financial capabilities stay false. Do not provision a real tenant/member, activate binding, change the existing administrator/grant/credentials, read live APIs/Management production SQL, enable a scheduler, Samples or Azure OCR, or start real import. [Implementation and Prompt #16 prerequisites](SALES_CRM_MANAGEMENT_ENGINE.md)
