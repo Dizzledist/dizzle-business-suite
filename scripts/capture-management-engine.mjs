@@ -11,7 +11,7 @@ const revision='f8da43c294545cd3f04bcc063fc9c84ad64223c3';
 if(process.argv.length!==3)throw Error('Supply the pinned local Management source path.');
 const source=resolve(process.argv[2]);
 if(execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim()!==revision)throw Error('Unexpected Management reference.');
-const inputText=readFileSync(new URL('../tests/fixtures/management-engine-input.json',import.meta.url),'utf8');
+const inputText=readFileSync(new URL('../tests/fixtures/management-engine-input.json',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const fixture=JSON.parse(inputText),catalog=structuredClone(fixture.catalog),invoices=structuredClone(fixture.invoices);
 const mirrored=new Map(),calls=[];
 const hashes={};

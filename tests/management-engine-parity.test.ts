@@ -45,7 +45,7 @@ describe('Independent Management engine parity at pinned source',()=>{
  });
  it('pins independent source and input digests',()=>{
   expect(reference.revision).toBe('f8da43c294545cd3f04bcc063fc9c84ad64223c3');
-  expect(reference.inputDigest).toBe(createHash('sha256').update(readFileSync(new URL('./fixtures/management-engine-input.json',import.meta.url))).digest('hex'));
+  expect(reference.inputDigest).toBe(createHash('sha256').update(readFileSync(new URL('./fixtures/management-engine-input.json',import.meta.url),'utf8').replaceAll('\r\n','\n')).digest('hex'));
   expect(Object.keys(reference.sourceDigests)).toEqual(expect.arrayContaining(['lib/sync.ts','lib/costs.ts','app/ui.tsx','lib/invoice-filters.ts']));
   expect(reference.scenarioCount).toBe(28);
  });
