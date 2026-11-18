@@ -7,6 +7,7 @@ export interface SalesCrmWorkspace {
   displayName: string;
   historicalEvidenceEnabled?: boolean;
   tenantAuthorizationEnabled?: boolean;
+  operationalImportEnabled?:boolean;
   integrations: {
     zohoInventory: 'not-configured';
     shipStation: 'not-configured';

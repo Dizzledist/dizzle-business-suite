@@ -7,6 +7,7 @@ import { financialCapabilities, type FinancialCapability, type FinancialSource, 
 import type { SalesRole } from '../../../shared/sales-auth';
 import { zohoOrganizationId } from '../zoho/config';
 import type { ZohoBindingPolicy } from './zoho-binding';
+import {requireApprovedImportPlan,importPlanDigest,type ImportPolicy,type OperationalImportPlan} from './import-policy';
 
 export interface InternalEmployeeSession { id:string;organization_id:string;password_authenticated:number }
 type Member={user_id:string;organization_id:string;name:string;role:SalesRole;team_id:string|null;status:string;
@@ -28,7 +29,7 @@ export const liveFinancialCapabilities:Readonly<Record<FinancialCapability,false
 export class TenantAuthorization {
  constructor(private db:DatabaseSync, private session:(token:string|undefined)=>InternalEmployeeSession|undefined,
   private policy:ZohoBindingPolicy|undefined,private now:()=>number,
-  private syntheticCapabilities:readonly FinancialCapability[]=[]) {}
+  private syntheticCapabilities:readonly FinancialCapability[]=[],private readonlySession:(token:string|undefined)=>InternalEmployeeSession|undefined=session) {}
  private actor(token:string) {
   const actor=this.session(token);if(!actor)throw new ApiError(401,'Company sign-in required.');return actor;
  }
@@ -217,6 +218,77 @@ export class TenantAuthorization {
    this.db.prepare('DELETE FROM sales_sessions WHERE user_id=?').run(next.userId);
    this.audit(tenant,actor.id,next.userId,'membership-access-changed',next.reference,{role:next.role,team:next.team,status:next.status});
   });
+ }
+
+ readinessAdministrator(token:string){
+  const actor=this.readonlySession(token);
+  if(!actor||!actor.password_authenticated)throw new ApiError(401,'Company password sign-in required.');
+  const home=this.member(actor.id,actor.organization_id),target=this.policy?.tenantId??actor.organization_id;
+  let relevant:Member|undefined;try{relevant=this.member(actor.id,target);}catch{/* No authority from an unrelated home organization. */}
+  if(home.role!=='admin'&&relevant?.role!=='admin')throw new ApiError(403,'Administrator readiness access required.');
+  const allowed=relevant?.role==='admin';
+  const org=allowed?this.db.prepare('SELECT name,source_kind FROM sales_organizations WHERE id=?').get(target):undefined;
+  const binding=allowed?this.latest(target):undefined;
+  return {actorId:actor.id,homeTenant:actor.organization_id,tenantId:allowed?target:null,
+   name:org?String(org.name):null,kind:org?String(org.source_kind):null,
+   bindingState:binding?.state??'unconfigured',bindingRevision:binding?.revision??0,
+   eligible:!!allowed&&target===this.policy?.tenantId&&org?.source_kind==='live'&&target!=='demo-o1'};
+ }
+ authorizeImport(input:unknown,sourceInput:unknown,planInput:unknown,policy:ImportPolicy){
+  const plan=requireApprovedImportPlan(planInput,policy,this.now()),source=sourceSchema.parse(sourceInput),parsed=credentials.safeParse(input);
+  if(!parsed.success||source.kind!=='live'||source.tenantId!==plan.tenantId||source.organizationId!==plan.organizationId||
+   source.connectionReference!==plan.connectionReference)throw new ApiError(403,'Approved live-import identity and source required.');
+  let userId:string;
+  if('sessionToken' in parsed.data){
+   const actor=this.readonlySession(parsed.data.sessionToken);
+   if(!actor||!actor.password_authenticated)throw new ApiError(401,'Company password sign-in required.');
+   userId=actor.id;
+  }else{
+   const row=this.db.prepare(`SELECT w.* FROM sales_financial_workloads w JOIN sales_import_workload_context c ON c.token_digest=w.token_digest
+    WHERE w.token_digest=? AND w.revoked_at IS NULL AND w.expires_at>? AND c.plan_digest=? AND c.source_kind='live'`)
+    .get(digest(parsed.data.workloadToken),this.now(),importPlanDigest(plan));
+   if(!row||row.tenant_id!==source.tenantId||row.organization_id!==source.organizationId||
+    row.connection_reference!==source.connectionReference||row.binding_revision!==plan.bindingRevision)throw new ApiError(403,'Import workload authorization denied.');
+   userId=String(row.issued_by);
+  }
+  const member=this.member(userId,source.tenantId),binding=this.latest(source.tenantId);
+  const org=this.db.prepare('SELECT source_kind FROM sales_organizations WHERE id=?').get(source.tenantId);
+  if(member.role!=='admin'||!member.credential_ready||userId!==plan.operatorId||org?.source_kind!=='live'||
+   !this.policy||this.policy.tenantId!==source.tenantId||this.policy.connectionReference&&this.policy.connectionReference!==source.connectionReference||
+   !binding||binding.state!=='approved'||binding.revision!==plan.bindingRevision||binding.organization_id!==source.organizationId||
+   binding.connection_reference!==source.connectionReference||binding.approval_reference!==this.policy.approvalReference)
+   throw new ApiError(403,'Current approved company administrator membership and binding required.');
+  return {source,plan,planId:importPlanDigest(plan),userId,bindingRevision:binding.revision};
+ }
+ issueImportWorkload(token:string,plan:OperationalImportPlan,policy:ImportPolicy,lifetimeMs:number){
+  const permit=this.authorizeImport({sessionToken:token},{tenantId:plan.tenantId,organizationId:plan.organizationId,
+   connectionReference:plan.connectionReference,kind:'live'},plan,policy);
+  if(!Number.isInteger(lifetimeMs)||lifetimeMs<1000||lifetimeMs>3600000)throw new ApiError(400,'Bounded import workload lifetime required.');
+  const value=randomBytes(32).toString('base64url'),expires=Math.min(this.now()+lifetimeMs,plan.expiresAt);
+  transaction(this.db,()=>{
+   this.db.prepare('INSERT INTO sales_financial_workloads VALUES(?,?,?,?,?,?,?,?,?,NULL)')
+    .run(digest(value),plan.tenantId,plan.organizationId,plan.connectionReference,'sync',plan.bindingRevision,permit.userId,this.now(),expires);
+   this.db.prepare("INSERT INTO sales_import_workload_context VALUES(?,?,'live')").run(digest(value),permit.planId);
+   this.audit(plan.tenantId,permit.userId,null,'import-workload-issued','separately-approved-import',{planId:permit.planId,expiresAt:expires});
+  });return value;
+ }
+ private sourceAttribution(tenant:string,salespersonId:string|null){
+  if(!salespersonId)return {sourceSalespersonId:null,employeeId:null,status:'missing-source-id',reference:null};
+  const owner=this.db.prepare(`SELECT o.user_id,o.reference,m.status,u.status AS employee_status,m.zoho_salesperson_id
+   FROM sales_salesperson_owners o JOIN sales_memberships m ON m.organization_id=o.organization_id AND m.user_id=o.user_id
+   JOIN sales_users u ON u.id=o.user_id WHERE o.organization_id=? AND o.salesperson_id=?`).get(tenant,salespersonId);
+  return {sourceSalespersonId:salespersonId,employeeId:owner?String(owner.user_id):null,
+   status:!owner?'unmapped':owner.status!=='active'||owner.employee_status!=='active'?'inactive-owner':
+    owner.zoho_salesperson_id===salespersonId?'approved-current-mapping':'approved-source-owner',
+   reference:owner?String(owner.reference):null};
+ }
+ importAttribution(credentials:unknown,source:FinancialSource,plan:OperationalImportPlan,policy:ImportPolicy,salespersonId:string|null){
+  this.authorizeImport(credentials,source,plan,policy);return this.sourceAttribution(source.tenantId,salespersonId);
+ }
+ previewAttribution(token:string,tenant:string,salespersonId:string|null){
+  const review=this.readinessAdministrator(token);
+  if(tenant!==review.homeTenant&&tenant!==review.tenantId)throw new ApiError(403,'Preview organization membership required.');
+  return this.sourceAttribution(tenant,salespersonId);
  }
 
  observeSyntheticSalespeople(source:FinancialSource,ids:readonly string[]){

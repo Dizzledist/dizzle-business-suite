@@ -1,3 +1,7 @@
+import { OperationalImportService } from '../../server/sales-crm/reporting/import-service';
+import { demoImportScenario } from '../../server/sales-crm/reporting/import-preview';
+import { loadImportPolicy } from '../../server/sales-crm/auth/import-policy';
+import { isOperationalImportPanelEnabled } from '../../shared/operational-import';
 import { createApi } from '../../server/api';
 import { createPasswordAuth } from '../../server/sales-crm/auth/passwords';
 import { openSalesIdentity } from '../../server/sales-crm/auth/store';
@@ -47,7 +51,10 @@ if (tenantReview) {
   }
 }
 const reporting = await createSyntheticReporting({ path: ':memory:' });
-const server = createApi(undefined, undefined, reporting, identity, { ports, passwords, management });
+const imports = isOperationalImportPanelEnabled(process.env) ? new OperationalImportService({
+  identity, policy: loadImportPolicy({}), preview: () => demoImportScenario(reporting),
+}) : undefined;
+const server = createApi(undefined, undefined, reporting, identity, { ports, passwords, management, imports });
 server.listen(ports.api, '127.0.0.1');
 server.once('close', () => { reporting.db.close(); management?.store.db.close(); identity.close(); });
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => server.close());

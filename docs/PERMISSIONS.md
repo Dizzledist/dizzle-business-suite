@@ -96,3 +96,18 @@ Operational financial reads reuse Prompt #14 relevant membership/source scopes: 
 Authenticated manual sync/status/pause requires administrator sync capability. POST mutations additionally require password session, origin/CSRF, strict budgets and server-fixed source. Current catalog writes are private, synthetic administrator/reconciliation operations; no public cost upload route is enabled. Background workload is sync-only and remains tied to current issuer/membership/binding revision.
 
 No OAuth token, binding alone, shared customer profile, Marketing role or client role/organization selector confers financial authority. Live source/capabilities, real account/binding activation, schedulers, commissions, OCR and Samples remain off. Broader Operational Open status does not establish a payment balance or collections authority. [Full operational contract](SALES_CRM_MANAGEMENT_ENGINE.md)
+
+
+## November 17, 2026 · Narrow operational import permission
+
+[Prompt #16 report](SALES_CRM_OPERATIONAL_IMPORT.md) extends the existing tenant authorization; it does not introduce another login system.
+
+A relevant password administrator may view generic readiness and trusted server-supplied synthetic preview/comparison. Generic home-demo administration grants no real tenant metadata or financial access. Real staged exception identifiers/categories require the same exact current import authority as execution; no amounts/customer details are returned.
+
+Live import requires the named operator's active password-ready administrator membership in the live-classified real tenant, current binding/reference/revision to 821729823/existing connector, separate enabled server capability, canonical approved unexpired plan hash/reference, private source-bound storage and remaining cumulative budgets. Demo, rep, manager, other-tenant, revoked/expired member/session/worker/binding and client overrides fail before provider access.
+
+Private workers reuse hashed existing workload credentials, tied to issuer, source, binding revision and plan digest, with at most one-hour/plan expiry. No HTTP issuer, interactive financial permission or scheduler is added. Guards recheck current authority before each token/API/write and fence paused/replaced leases.
+
+All original live dashboard, invoices/detail/PDF, products/payments/search/export/reconciliation and ordinary sync capabilities remain hard-disabled. A saved grant, approved binding or visible Settings page does not enable them. Shared customer access, Marketing/Google roles and department selection confer no financial access.
+
+Operational mappings use stable source IDs/current approved owners and retain observation history. Unmapped values remain administrator exceptions, never guessed rep credit. Frozen Verified credit/evidence and existing home administrator credentials stay unchanged. No actual membership or binding activation occurred.

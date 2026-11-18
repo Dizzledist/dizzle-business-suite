@@ -8,6 +8,10 @@ import { isSalesAuthEnabled, isSalesPasswordEnabled } from '../shared/sales-auth
 import { localPorts } from '../shared/local-ports';
 import type { PasswordAuth } from './sales-crm/auth/passwords';
 import type { SalesIdentityStore } from './sales-crm/auth/store';
+import {isOperationalImportPanelEnabled} from '../shared/operational-import';
+import {loadImportPolicy} from './sales-crm/auth/import-policy';
+import {OperationalImportService,loadOptionalImportPlan} from './sales-crm/reporting/import-service';
+import {demoImportScenario} from './sales-crm/reporting/import-preview';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Local fixture API cannot run in production mode.');
 process.env.NODE_ENV ??= 'development';
@@ -54,8 +58,16 @@ if (salesIdentity && isSalesPasswordEnabled(process.env)) {
     console.warn('Password sign-in is unavailable. Check the local authentication runtime.');
   }
 }
-const server = createApi(undefined, zoho, reporting, salesIdentity, { passwords, ports });
+let imports:OperationalImportService|undefined;
+if(salesIdentity&&passwords&&isOperationalImportPanelEnabled(process.env)){
+ let policy,plan,configurationError=false;
+ try{policy=loadImportPolicy(process.env);plan=loadOptionalImportPlan(process.env);}catch{configurationError=true;policy=loadImportPolicy({});}
+ imports=new OperationalImportService({identity:salesIdentity,policy,plan,connection:zoho?.connection,
+  preview:reporting?()=>demoImportScenario(reporting!):undefined,configurationError});
+}
+const server = createApi(undefined, zoho, reporting, salesIdentity, { passwords, ports, imports });
 server.once('close', () => {
+  imports?.close();
   reporting?.db.close();
   salesIdentity?.close();
 });

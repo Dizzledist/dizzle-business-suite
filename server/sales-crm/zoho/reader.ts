@@ -26,7 +26,8 @@ interface ReaderOptions {
   accessToken: (forceRefresh: boolean) => Promise<string>;
   wait?: (milliseconds: number) => Promise<void>;
   maxRetries?: 0 | 1 | 2;
-  beforeRequest?: () => void;
+  beforeRequest?: (path:string) => void;
+  beforeTokenAccess?:()=>void;
 }
 
 function checkedId(value: unknown) {
@@ -51,11 +52,13 @@ export function createZohoInventoryReader(options: ReaderOptions) {
   const wait = options.wait ?? sleep;
 
   async function accessToken(forceRefresh: boolean) {
+    options.beforeTokenAccess?.();
     try {
       const token = await options.accessToken(forceRefresh);
       if (!token || /[\s]/.test(token)) throw new Error();
       return token;
-    } catch {
+    } catch (error) {
+      if(error instanceof ZohoReadError)throw error;
       throw new ZohoReadError('authorization');
     }
   }
@@ -69,7 +72,7 @@ export function createZohoInventoryReader(options: ReaderOptions) {
     let retries = 0;
 
     while (true) {
-      options.beforeRequest?.();
+      options.beforeRequest?.(path);
       let response: Response | undefined;
       try {
         response = await options.transport(url, {

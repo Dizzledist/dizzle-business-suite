@@ -2,6 +2,15 @@
 
 Updated: November 17, 2026 (America/Los_Angeles).
 
+## Operational live-import readiness · November 17
+
+Codex is the scoped Prompt #16 lead on **feature/sales-crm-operational-import**, based on verified `3fc0fce`. Extend the existing Management engine/queue with the existing encrypted connection, explicit disabled import approvals/budgets/storage, readonly synthetic dry run, reconciliation and administrator preflight. No real provisioning/account/binding activation, provider requests/import, private token copy, schedule, push, merge or deployment. Shared identity/Marketing and sales/accounting review future live use. Implementation and synthetic verification are complete. [Operational import report and approval packet](SALES_CRM_OPERATIONAL_IMPORT.md)
+
+- Reused the existing connection, Management engine and durable reporting queue. Added exact-digest/expiry/cumulative-budget import authority, approved private source storage, resumable history chunks, readonly synthetic preview, exception metadata review, reference comparison and optional Settings preflight. Both new flags default off; all ordinary live financial capabilities stay disabled.
+- Passed 503 Vitest checks across 25 files, 74 Chromium checks across eight modes, TypeScript and build. Lint unconfigured. Migrations identity 005/reporting 007 were applied/reapplied only to disposable synthetic stores. Original Verified rows/lines/evidence and password/session upgrade behavior remain tested.
+- No live provider/data access, actual account/member/binding migration, private grant copy/change, scheduler, import/reporting activation, push, merge or deployment. Management remains clean at pinned f8da43c. Main remains 928a45c. Three unpublished checkpoint commits passed scoped secret/artifact review; publication still requires separate approval.
+- Next: complete and separately approve the real company/operator/additional membership, binding revision, storage ACL/retention, independent coverage/cost/mapping evidence and exact first-validation plan. Proposed first stage is 40 Inventory GET attempts/10 invoice details/2 refreshes, not approved. No full import is authorized.
+
 ## Management-compatible operational invoice engine · November 16
 
 Codex is the scoped Prompt #15 implementation lead on **feature/sales-crm-management-engine**, based on verified `85ff112`. Reuse pinned Management `f8da43c` sync/calculation semantics, the existing CRM reader/durable queue, Prompt #14 source authorization and the Operational/Verified selector. Scope is synthetic source responses, current operational snapshots, scoped cost estimates, parity tests and readiness documentation. No real tenant/binding/account changes, live API/database reads, Samples/OCR activation, import, scheduler, push, merge or deployment. Shared identity/Marketing and sales/accounting owners review future live consumers. Implementation and synthetic verification are complete. [Management engine report](SALES_CRM_MANAGEMENT_ENGINE.md)

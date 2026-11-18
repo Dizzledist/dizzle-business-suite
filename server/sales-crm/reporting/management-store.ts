@@ -12,6 +12,10 @@ import { managementEligible,managementToday,managementSales,operationalView,summ
 import type { ManagementCostCatalog } from './management-profit';
 import { productMatchKey } from './management-profit';
 import { ApiError } from '../../workflow';
+import {requireLiveImportStore} from './import-store';
+export function assertOperationalWriteSource(store:SyntheticFinancialStore){
+ if(store.source.kind==='live')requireLiveImportStore(store);else assertOperationalSource(store);
+}
 
 export function assertOperationalSource(store:SyntheticFinancialStore){
  const h=store.db.prepare('SELECT * FROM reporting_source_boundary WHERE singleton=1').get(),s=store.source;
@@ -80,7 +84,7 @@ export function setOperationalPause(identity:SalesIdentityStore,credentials:unkn
 
 export function saveOperationalSnapshot(store:SyntheticFinancialStore,id:string,invoice:ZohoInvoice|null,
  lines:ZohoInvoice['lineItems'],summary:unknown,exclude:boolean,now:number,generation:number){
- assertOperationalSource(store);
+ assertOperationalWriteSource(store);
  const tenant=store.source.tenantId,prior=store.db.prepare('SELECT * FROM reporting_operational_invoices WHERE tenant_id=? AND invoice_id=?').get(tenant,id);
  if(invoice&&(invoice.organizationId!==tenant||invoice.invoiceId!==id))throw new ApiError(403,'Operational invoice organization mismatch.');
  if(invoice)managementSales(invoice.total);

@@ -212,7 +212,7 @@ describe('Employee, tenant, worker and cost isolation',()=>{
  it('safely reapplies the additive operational migration on a disposable existing reporting store',()=>{
   const folder=mkdtempSync(join(tmpdir(),'management-operational-'));folders.push(folder);const path=join(folder,'reporting.sqlite');
   const db=openReportingDatabase(path);db.exec(readFileSync(new URL('../server/sales-crm/reporting/migrations/006-management-operational.sql',import.meta.url),'utf8'));
-  expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(6);db.close();
+  expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(7);db.close();
   const reopened=openReportingDatabase(path);expect(reopened.prepare('SELECT COUNT(*) AS count FROM reporting_operational_invoices').get()!.count).toBe(0);reopened.close();
  });
  it.each([[null,'unknown'],['paid','paid'],['cancelled','open'],['draft','open'],['odd-status','open']] as const)('preserves broad reference status %s', (status,expected)=>{

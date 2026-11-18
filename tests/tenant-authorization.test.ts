@@ -277,10 +277,12 @@ describe('Additive migration and source-file preservation',()=>{
   old.close();const upgraded=openSalesIdentity(path,()=>fixtureTime);identities.push(upgraded);
   expect(upgraded.resolveSession(token)?.id).toBe(before.id);
   const raw=new DatabaseSync(path);
-  try{expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(4);
+  try{expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(5);
    expect(String(raw.prepare('SELECT password_hash FROM sales_password_credentials').get()!.password_hash)===hash).toBe(true);
    const migration=readFileSync(new URL('../server/sales-crm/auth/migrations/004-tenant-authorization.sql',import.meta.url),'utf8');
    raw.exec(migration);raw.exec(migration);
+   const importMigration=readFileSync(new URL('../server/sales-crm/auth/migrations/005-import-workload.sql',import.meta.url),'utf8');
+   raw.exec(importMigration);raw.exec(importMigration);
    expect(raw.prepare('SELECT COUNT(*) AS count FROM sales_users').get()?.count).toBe(1);
    expect(raw.prepare('SELECT COUNT(*) AS count FROM sales_memberships').get()?.count).toBe(1);
   }finally{raw.close();}

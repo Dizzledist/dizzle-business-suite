@@ -81,6 +81,7 @@ export function openSalesIdentity(
     new URL('./migrations/002-password-credentials.sql', import.meta.url),
     new URL('./migrations/003-zoho-binding.sql', import.meta.url),
     new URL('./migrations/004-tenant-authorization.sql', import.meta.url),
+    new URL('./migrations/005-import-workload.sql', import.meta.url),
   ]);
   return new SalesIdentityStore(db, now, validated, capabilities);
 }
@@ -90,7 +91,7 @@ export class SalesIdentityStore {
   constructor(
     private readonly db: DatabaseSync, private readonly now: () => number, private readonly bindingPolicy?: ZohoBindingPolicy,
     capabilities: readonly FinancialCapability[] = [],
-  ) { this.tenant = new TenantAuthorization(db, token => this.resolveSession(token), bindingPolicy, now, capabilities); }
+  ) { this.tenant = new TenantAuthorization(db, token => this.resolveSession(token), bindingPolicy, now, capabilities,token=>this.resolveSession(token,false)); }
 
   close() { this.db.close(); }
 

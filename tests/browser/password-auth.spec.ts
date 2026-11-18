@@ -215,3 +215,31 @@ if(process.env.DIZZLE_E2E_PASSWORD==='true'&&process.env.SALES_MANAGEMENT_ENGINE
   await expect(page.getByRole('heading',{name:'Account settings',exact:true})).toBeVisible();
  });
 }
+
+
+if(process.env.DIZZLE_E2E_PASSWORD==='true'&&process.env.SALES_OPERATIONAL_IMPORT_PANEL_ENABLED==='true'){
+ test('administrator can preview synthetic imports with live execution disabled on mobile',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto('/sales');await signIn(page);
+  await page.getByRole('link',{name:'Settings',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Operational import preflight'});
+  await expect(panel).toContainText('Real company not approved');
+  await expect(panel).toContainText('Disabled');
+  await expect(panel.getByRole('button',{name:'Run approved import chunk'})).toHaveCount(0);
+  await panel.getByRole('button',{name:'Preview synthetic import'}).click();
+  const preview=panel.getByRole('article',{name:'Synthetic import preview'});
+  await expect(preview).toContainText('0 provider requests · 0 database writes');
+  await expect(preview).toContainText('eligible');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ });
+ test('preflight comparison and existing administrator navigation remain available',async({page})=>{
+  await page.goto('/sales');await signIn(page);
+  await page.getByRole('link',{name:'Settings',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Operational import preflight'});
+  await panel.getByRole('button',{name:'Compare synthetic evidence'}).click();
+  await expect(panel.getByText('not-configured',{exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Account settings',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Account settings',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'User management',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Create Employee Account'})).toBeVisible();
+ });
+}

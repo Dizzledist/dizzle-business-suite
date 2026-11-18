@@ -17,7 +17,7 @@ const tokenResponse = z.object({
 });
 
 type ConnectionFailure = ZohoReadFailure | 'invalid-state' | 'oauth-denied' | 'oauth-rejected' |
-  'wrong-region' | 'wrong-organization' | 'token-store' | 'not-connected' | 'busy';
+  'wrong-region' | 'wrong-organization' | 'token-store' | 'not-connected' | 'busy' | 'credential-review';
 
 export class ZohoConnectionError extends Error {
   constructor(readonly kind: ConnectionFailure) {
@@ -67,7 +67,8 @@ export function createZohoConnection(config: ZohoConfig, options: {
     try { await store.save(token); } catch { throw new ZohoConnectionError('token-store'); }
   }
 
-  async function accountsToken(grant: Record<string, string>) {
+  async function accountsToken(grant: Record<string, string>,beforeRequest?:()=>void) {
+    beforeRequest?.();
     let response: Response;
     try {
       response = await transport(new URL('/oauth/v2/token', config.accountsUrl), {
@@ -94,12 +95,16 @@ export function createZohoConnection(config: ZohoConfig, options: {
     return parsed.data;
   }
 
-  async function accessToken(forceRefresh: boolean) {
+  async function accessToken(forceRefresh: boolean,boundary?:{authorize:()=>void;beforeAccounts:()=>void}) {
+    boundary?.authorize();
     if (!forceRefresh && activeToken && activeToken.expiresAt - now() > 60_000) return activeToken.value;
     const refreshToken = await storedToken();
     if (!refreshToken) throw new ZohoConnectionError('not-connected');
-    const response = await accountsToken({ grant_type: 'refresh_token', refresh_token: refreshToken });
-    if (response.refresh_token && response.refresh_token !== refreshToken) await saveToken(response.refresh_token);
+    const response = await accountsToken({ grant_type: 'refresh_token', refresh_token: refreshToken },boundary?.beforeAccounts);
+    if (response.refresh_token && response.refresh_token !== refreshToken) {
+      if(boundary)throw new ZohoConnectionError('credential-review');
+      await saveToken(response.refresh_token);
+    }
     activeToken = { value: response.access_token, expiresAt: now() + response.expires_in * 1000 };
     return activeToken.value;
   }
@@ -113,7 +118,7 @@ export function createZohoConnection(config: ZohoConfig, options: {
     }
   }
 
-  async function exclusive<T>(action: () => Promise<T>) {
+  async function exclusive<T>(action: () => Promise<T>,preserveControlErrors=false) {
     if (busy) throw new ZohoConnectionError('busy');
     busy = true;
     try {
@@ -122,6 +127,7 @@ export function createZohoConnection(config: ZohoConfig, options: {
       return result;
     } catch (error) {
       lastError = error instanceof ZohoReadError || error instanceof ZohoConnectionError ? error.kind : 'unavailable';
+      if(preserveControlErrors)throw error;
       throw new ZohoConnectionError(lastError);
     } finally {
       busy = false;
@@ -198,6 +204,20 @@ export function createZohoConnection(config: ZohoConfig, options: {
         organization = verified;
         lastSuccessfulApiConnection = new Date(now()).toISOString();
       });
+    },
+    async withOperationalReader<T>(boundary:{authorize:()=>void;beforeInventory:(path:string)=>void;beforeAccounts:()=>void;maxRetries:0|1|2},
+     action:(reader:ReturnType<typeof createZohoInventoryReader>)=>Promise<T>){
+      boundary.authorize();
+      return exclusive(async()=>{
+        boundary.authorize();
+        const inventoryReader=createZohoInventoryReader({...readerOptions,maxRetries:boundary.maxRetries,
+         beforeRequest:boundary.beforeInventory,beforeTokenAccess:boundary.authorize,
+         accessToken:force=>accessToken(force,boundary)});
+        const reader={...inventoryReader,getOrganization:async()=>{
+         const verified=await inventoryReader.getOrganization();organization=verified;lastSuccessfulApiConnection=new Date(now()).toISOString();return verified;
+        }};
+        return action(reader);
+      },true);
     },
     async sample() {
       return exclusive(async () => {

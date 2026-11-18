@@ -171,3 +171,16 @@ Operational Sales uses invoice date/current final total, emailed/non-void eligib
 Operational current rows/history are separate from recognized/evidence records; source exclusion never deletes frozen history. Reuse the existing durable queue with guarded hooks, independent physical read budgets, source-bound stores, pause/execution fences and current employee/team/binding checks. Only injected test-mode source responses can run this milestone; normal startup has no operational source context.
 
 All live financial capabilities stay false. Do not provision a real tenant/member, activate binding, change the existing administrator/grant/credentials, read live APIs/Management production SQL, enable a scheduler, Samples or Azure OCR, or start real import. [Implementation and Prompt #16 prerequisites](SALES_CRM_MANAGEMENT_ENGINE.md)
+
+
+## November 17, 2026 · Prompt #16: disabled operational import wiring
+
+**Source:** explicit user Prompt #16 pasted attachment, "LIVE ZOHO OPERATIONAL SALES SYNCHRONIZATION READINESS".
+
+**Decision / scope:** implement and mock-test the existing Management engine's live reader boundary, real-shaped import authorization, private reporting storage, bounded durable history, zero-write preview, administrator preflight and independent calculation comparison on a new worktree from exact 3fc0fce. This supersedes the prior proposed next-step hold only for implementation and synthetic verification. Actual tenant/member/binding changes, provider calls/data import, credential replacement/copy, scheduler, live financial views, main integration, publication and deployment remain unapproved.
+
+**Implementation choices:** one existing engine/queue/connector; a distinct exact-plan-digest import authority rather than turning on public live financial permissions; persisted cumulative budgets, at most 24-hour plan and one-hour worker; canonical outside-Git storage using existing reporting schema; full page traversal when ordering is not independently proved; incomplete coverage until independently attested population/evidence; metadata-only administrator exception review.
+
+**Accounting:** Operational Sales uses valid invoice date/current final total and emailed/nonvoid eligibility. Current approved source-owner mappings are operational observations, not original historical credit. Preserve all Verified recognition/line/evidence/credit. Reject impossible calendar dates at the live boundary and document this improvement over reference lexical validation.
+
+**Security / approval:** both new flags default off. No actual secret values changed, real auth DB upgraded or live request made. Private reporting SQLite is plaintext; owner-only ACL/retention/backup review is required before activation. Exact real tenant/operator/storage/coverage inputs remain unresolved; no synthetic value stands in for a real approval. Publication assessment of three unpublished checkpoint commits is favorable for later normal feature-branch review, not authorization to push or merge. See [implementation and exact approval packet](SALES_CRM_OPERATIONAL_IMPORT.md).

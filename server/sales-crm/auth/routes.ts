@@ -16,19 +16,23 @@ import { isTenantAuthorizationEnabled } from '../../../shared/tenant-authorizati
 import { evidenceApi, methodsApi, isHistoricalEvidenceEnabled } from '../../../shared/historical-evidence';
 import { reportingMethod } from '../reporting/methods';
 import { evidenceRoute } from '../reporting/documents';
+import {operationalImportApi,isOperationalImportPanelEnabled} from '../../../shared/operational-import';
+import {operationalImportRoute} from '../reporting/import-routes';
+import type {OperationalImportService} from '../reporting/import-service';
 import { managementApi,isManagementEngineEnabled } from '../../../shared/management-engine';
 import { managementRoute,managementMethod,type ManagementContext } from '../reporting/management-routes';
 
 export async function getAuthenticatedSalesCrm(
   req: IncomingMessage, res: ServerResponse, url: URL, identity: SalesIdentityStore | undefined,
   reporting: SyntheticReporting | undefined, origins: readonly string[],
-  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,
+  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,
 ) {
   if (!identity) throw new ApiError(503, 'Company sign-in is unavailable.');
   if (req.headers['x-demo-identity'] !== undefined) throw new ApiError(401, 'Company sign-in required.');
   const token = requestSession(req);
   const logout = req.method === 'POST' && url.pathname === salesAuthApi + '/logout';
-  const user = identity.resolveSession(token, !logout);
+  const importReadOnly=[operationalImportApi,operationalImportApi+'/approval-packet',operationalImportApi+'/review-exceptions',operationalImportApi+'/dry-run',operationalImportApi+'/reconcile'].includes(url.pathname);
+  const user = identity.resolveSession(token, !logout&&!importReadOnly);
   if (!token || !user || user.password_authenticated !== Number(passwordMode)) throw new ApiError(401, 'Company sign-in required.');
 
   if (logout) {
@@ -39,6 +43,10 @@ export async function getAuthenticatedSalesCrm(
     return { signedOut: true };
   }
 
+  if(url.pathname===operationalImportApi||url.pathname.startsWith(operationalImportApi+'/')){
+    if(!passwordMode)throw new ApiError(403,'Company password session required.');
+    return operationalImportRoute(req,url,token,imports,origins);
+  }
   if (url.pathname === managementApi || url.pathname.startsWith(managementApi+'/')) {
     if(!passwordMode)throw new ApiError(403,'Company password session required.');
     return managementRoute(req,url,identity,token,management,origins);
@@ -79,7 +87,8 @@ export async function getAuthenticatedSalesCrm(
   if (req.method !== 'GET') throw new ApiError(404, 'Route not found.');
   if (url.pathname === salesAuthApi + '/session' && !url.search) {
     const result: SalesSessionView = {
-      displayName: user.name, role: user.role, csrfToken: csrfToken(token), expiresAt: new Date(user.expires_at).toISOString(),
+      displayName: user.name,
+      ...(passwordMode&&imports&&isOperationalImportPanelEnabled(process.env)&&imports.canReview(token)?{operationalImportEnabled:true}:{}), role: user.role, csrfToken: csrfToken(token), expiresAt: new Date(user.expires_at).toISOString(),
       ...(passwordMode ? { email: user.email } : {}),
     };
     return result;
@@ -88,6 +97,7 @@ export async function getAuthenticatedSalesCrm(
   if (url.pathname === salesCrmApiWorkspace) {
     return {
       displayName: user.name,
+      ...(passwordMode&&imports&&isOperationalImportPanelEnabled(process.env)&&imports.canReview(token)?{operationalImportEnabled:true}:{}),
       ...(passwordMode && isTenantAuthorizationEnabled(process.env) && identity.tenant.canReview(token) ? {tenantAuthorizationEnabled:true} : {}),
       ...(passwordMode && user.role === 'admin' && isHistoricalEvidenceEnabled(process.env) ? { historicalEvidenceEnabled: true } : {}),
       integrations: { zohoInventory: 'not-configured', shipStation: 'not-configured' },
