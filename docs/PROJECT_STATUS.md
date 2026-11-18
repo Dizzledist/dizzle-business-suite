@@ -2,6 +2,15 @@
 
 Updated: November 17, 2026 (America/Los_Angeles).
 
+## Administrator database migration readiness · November 17
+
+Codex is the scoped Prompt #17B lead on **feature/sales-crm-identity-migration-readiness**, based on exact 980357f. Review identity migrations 3–5, rehearse on a disposable fictional schema-2 store, test preservation/rollback and document a separately approved maintenance procedure. Existing actual identity storage remains read-only; no real backup/migration/provisioning, membership/binding change, live provider/data access, push, merge or deployment. All five real evidence/approval references stay blocked. Rehearsal and readiness documentation are complete. [Migration findings and operator procedure](SALES_CRM_IDENTITY_MIGRATION_READINESS.md)
+
+- Eight new fictional schema-2 upgrade/recovery checks preserve all legacy rows, administrator/password/session/mapping state and test projection, binding/import controls, versioned repeats, atomic failure, writer locks, backup/restore and unsupported old/future runtimes.
+- Passed 511 Vitest checks across 26 files, 74 Chromium checks across eight isolated modes, TypeScript and build. Four proposed PowerShell blocks parse without syntax errors; none was executed against real data. Runtime code, SQL migrations and dependencies are unchanged.
+- Actual identity stays schema 2 with one active password-ready home-demo administrator; read-only integrity/FK checks passed and file bytes remain unchanged. Target is schema 5. No actual backup/migration, membership/binding/provider/import action, push, merge or deployment.
+- Next: separately review exact existing target, compatible runtime cutover, writer shutdown, encrypted private backup/ACL/restore and genuine maintenance approval/reference before any real upgrade. Raw replay of migration 3 and old max-version-2 runtime on schema 5 are unsupported. Rollback requires verified backup plus matching runtime.
+
 ## Operational live-import readiness · November 17
 
 Codex is the scoped Prompt #16 lead on **feature/sales-crm-operational-import**, based on verified `3fc0fce`. Extend the existing Management engine/queue with the existing encrypted connection, explicit disabled import approvals/budgets/storage, readonly synthetic dry run, reconciliation and administrator preflight. No real provisioning/account/binding activation, provider requests/import, private token copy, schedule, push, merge or deployment. Shared identity/Marketing and sales/accounting review future live use. Implementation and synthetic verification are complete. [Operational import report and approval packet](SALES_CRM_OPERATIONAL_IMPORT.md)

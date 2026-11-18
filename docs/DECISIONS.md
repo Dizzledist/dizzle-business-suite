@@ -184,3 +184,14 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Accounting:** Operational Sales uses valid invoice date/current final total and emailed/nonvoid eligibility. Current approved source-owner mappings are operational observations, not original historical credit. Preserve all Verified recognition/line/evidence/credit. Reject impossible calendar dates at the live boundary and document this improvement over reference lexical validation.
 
 **Security / approval:** both new flags default off. No actual secret values changed, real auth DB upgraded or live request made. Private reporting SQLite is plaintext; owner-only ACL/retention/backup review is required before activation. Exact real tenant/operator/storage/coverage inputs remain unresolved; no synthetic value stands in for a real approval. Publication assessment of three unpublished checkpoint commits is favorable for later normal feature-branch review, not authorization to push or merge. See [implementation and exact approval packet](SALES_CRM_OPERATIONAL_IMPORT.md).
+
+
+## November 17, 2026 · Prompt #17B identity migration readiness
+
+**Source:** user's explicit Prompt #17B, "EXISTING ADMINISTRATOR DATABASE MIGRATION READINESS", plus the user's Prompt #17A clarification that all five real references are undocumented and must remain blocked.
+
+**Scope / lead:** Codex reviews migrations 3–5, rehearses a version-2 upgrade/recovery on fictional disposable data, and prepares an exact separately approved maintenance/backup/runtime procedure on feature/sales-crm-identity-migration-readiness from 980357f. Runtime/SQL/dependencies unchanged. No real backup/upgrade, account/password/session/member change, real company/binding, provider/financial reads, import/reporting, push, merge or deployment.
+
+**Findings:** actual password store remains schema 2; target is 5. Loader applies pending migrations transactionally. Additive new projections preserve legacy rows and home identity; DDL migration does not invalidate/refresh sessions. Later additional-membership provisioning does invalidate affected sessions and remains separate. Raw migration 3 replay is not idempotent; versioned repeat opens are. Old max-version-2 runtime cannot open schema 5, and no down migrations exist.
+
+**Approval boundary:** actual maintenance needs its own genuine reference, exact existing identity target, reviewed current-runtime cutover, writer shutdown, encrypted private verified backup/restore, ACL/retention and stop criteria. This neither invents nor satisfies the five company/email/binding/financial-storage/import references. No relocation/bootstrap of the existing administrator is authorized. [Readiness and proposed commands](SALES_CRM_IDENTITY_MIGRATION_READINESS.md).
