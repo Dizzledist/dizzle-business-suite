@@ -1,6 +1,10 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {DatabaseSync} from 'node:sqlite';
-import {copyFileSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {DatabaseSync,backup} from 'node:sqlite';
+import {fork,spawn,type ChildProcess} from 'node:child_process';
+import {once} from 'node:events';
+import {createServer} from 'node:net';
+import {createSyntheticReporting} from '../server/sales-crm/reporting/demo';
+import {closeSync,copyFileSync,existsSync,mkdtempSync,openSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename,dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -179,3 +183,157 @@ describe('Schema-2 identity upgrade rehearsal with fictional credentials only',(
   expect(hashFile(f.path)).toBe(before);
  });
 });
+
+
+async function stopOwnTestChild(child:ChildProcess){
+ if(child.exitCode!==null||child.signalCode!==null)return;
+ const stopped=once(child,'exit');child.kill();await stopped;
+}
+async function freePort(){
+ const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');
+ const port=(server.address() as {port:number}).port;await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));return port;
+}
+describe('Final SQLite-consistent backup and actual runtime-entry rehearsal',()=>{
+ it('uses the installed SQLite backup API to include committed WAL content from a read-only source',async()=>{
+  const f=await seedVersionTwo(),writer=remember(new DatabaseSync(f.path));
+  writer.exec('PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0');
+  writer.prepare('INSERT INTO sales_password_rate_limits VALUES(?,?,?)').run('synthetic-committed-wal',2,now+90000);
+  expect(statSync(f.path+'-wal').size).toBeGreaterThan(0);
+  const source=remember(new DatabaseSync(f.path,{readOnly:true}));source.exec('PRAGMA query_only=ON');
+  const snapshot=join(f.folder,'consistent-backup.sqlite');
+  closeSync(openSync(snapshot,'wx',0o600));
+  expect(await backup(source,snapshot,{rate:1})).toBeGreaterThan(0);
+  const saved=remember(new DatabaseSync(snapshot,{readOnly:true}));
+  expect(saved.prepare('PRAGMA user_version').get()!.user_version).toBe(2);
+  expect(saved.prepare('PRAGMA integrity_check').get()!.integrity_check).toBe('ok');
+  expect(saved.prepare('PRAGMA foreign_key_check').all()).toHaveLength(0);
+  expect(oldFingerprint(saved)).toBe(oldFingerprint(source));
+  expect(saved.prepare("SELECT count FROM sales_password_rate_limits WHERE attempt_key='synthetic-committed-wal'").get()!.count).toBe(2);
+ });
+ it('restores a SQLite-consistent snapshot to a distinct disposable target and preserves original credential/session continuity',async()=>{
+  const f=await seedVersionTwo(),source=remember(new DatabaseSync(f.path,{readOnly:true})),snapshot=join(f.folder,'recoverable.sqlite');
+  await backup(source,snapshot);source.close();
+  const expected=hashFile(snapshot);latest(f.path).close();
+  const saved=remember(new DatabaseSync(snapshot,{readOnly:true})),restored=join(f.folder,'restored-v2.sqlite');
+  await backup(saved,restored);saved.close();expect(hashFile(snapshot)).toBe(expected);
+  const old=remember(new SalesIdentityStore(openSqliteDatabase(restored,migrations.slice(0,2)),()=>now));
+  expect(old.resolveSession(f.admin,false)?.id).toBe(f.adminId);
+  const password=await createPasswordAuth(old),signed=await password.login('rehearsal-admin@example.test',fixturePassword);
+  expect(old.resolveSession(signed,false)?.id).toBe(f.adminId);
+ });
+ it('recovers schema 2 after abrupt termination of its own fictional uncommitted migration child',async()=>{
+  const f=await seedVersionTwo(),entry=join(f.folder,'interrupted-rehearsal.mjs');
+  const transactionUrl=pathToFileURL(join(process.cwd(),'server','sqlite.ts')).href;
+  writeFileSync(entry,[
+   'import {DatabaseSync} from "node:sqlite";',
+   'import {readFileSync} from "node:fs";',
+   'import {transaction} from '+JSON.stringify(transactionUrl)+';',
+   'const db=new DatabaseSync(process.argv[2]);',
+   'transaction(db,()=>{db.exec(readFileSync(process.argv[3],"utf8"));db.exec("PRAGMA user_version=3");',
+   'process.send?.("inside-uncommitted-transaction");Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0);});'
+  ].join('\n'));
+  const child=fork(entry,[f.path,new URL(migrations[2]).pathname.replace(/^\/([A-Za-z]:)/,'$1')],{
+   cwd:f.folder,execArgv:['--import',pathToFileURL(join(process.cwd(),'node_modules','tsx','dist','loader.mjs')).href],
+   stdio:['ignore','ignore','ignore','ipc'],
+  });
+  try{
+   const message=await Promise.race([once(child,'message'),once(child,'exit').then(()=>{throw Error('Synthetic interruption child exited before its checkpoint.');})]);
+   expect(message[0]).toBe('inside-uncommitted-transaction');
+   await stopOwnTestChild(child);
+   const recovered=remember(openSqliteDatabase(f.path,migrations.slice(0,2)));
+   expect(recovered.prepare('PRAGMA user_version').get()!.user_version).toBe(2);
+   expect(oldFingerprint(recovered)).toBe(f.fingerprint);expect(recovered.prepare('PRAGMA integrity_check').get()!.integrity_check).toBe('ok');
+   recovered.close();expect(latest(f.path).resolveSession(f.admin,false)?.id).toBe(f.adminId);
+  }finally{await stopOwnTestChild(child);}
+ },30000);
+ it('shows why a missing-path preflight is mandatory: read-only inspection refuses it while the normal initializer creates an empty store',async()=>{
+  const f=await seedVersionTwo(),wrong=join(f.folder,'wrong-runtime-cwd','.sales-auth-private','identity.sqlite');
+  expect(existsSync(wrong)).toBe(false);
+  expect(()=>new DatabaseSync(wrong,{readOnly:true})).toThrow();expect(existsSync(wrong)).toBe(false);
+  latest(wrong).close();const empty=remember(new DatabaseSync(wrong,{readOnly:true}));
+  expect(rows(empty,'sales_users')).toBe(0);expect(empty.prepare('PRAGMA user_version').get()!.user_version).toBe(5);
+  const original=remember(new DatabaseSync(f.path,{readOnly:true}));
+  expect(original.prepare('PRAGMA user_version').get()!.user_version).toBe(2);expect(oldFingerprint(original)).toBe(f.fingerprint);
+ });
+ it('opens a fictional upgraded identity through the actual current server entry and correct cwd, with live routes disabled',async()=>{
+  const f=await seedVersionTwo();latest(f.path).close();
+  // Match the real relative path without any real file, symlink or secret.
+  const identityDir=join(f.folder,'.sales-auth-private');const target=join(identityDir,'identity.sqlite');
+  const {mkdirSync}=await import('node:fs');mkdirSync(identityDir);
+  const original=remember(new DatabaseSync(f.path,{readOnly:true}));await backup(original,target);original.close();
+  const reporting=await createSyntheticReporting({path:join(f.folder,'.sales-reporting-demo','invoices.sqlite'),now:()=>now});reporting.db.close();
+  const api=await freePort(),web=await freePort();
+  const child=spawn(process.execPath,['--import',pathToFileURL(join(process.cwd(),'node_modules','tsx','dist','loader.mjs')).href,join(process.cwd(),'server','index.ts')],{
+   cwd:f.folder,env:{...process.env,NODE_ENV:'development',DIZZLE_API_PORT:String(api),DIZZLE_WEB_PORT:String(web),
+    SALES_CRM_ENABLED:'true',SALES_CRM_AUTH_ENABLED:'true',SALES_CRM_PASSWORD_ENABLED:'true',ZOHO_ENABLED:'false',
+    SALES_TENANT_AUTHORIZATION_ENABLED:'false',SALES_ZOHO_TENANT_ID:'',SALES_ZOHO_APPROVAL_REFERENCE:'',
+    SALES_OPERATIONAL_IMPORT_PANEL_ENABLED:'false',SALES_ZOHO_LIVE_IMPORT_ENABLED:'false',SALES_ZOHO_IMPORT_PLAN_PATH:'',
+    SALES_MANAGEMENT_ENGINE_ENABLED:'false',SALES_HISTORICAL_EVIDENCE_ENABLED:'false'},stdio:'ignore',
+  });
+  const base='http://127.0.0.1:'+api;
+  try{
+   let ready=false;
+   for(let i=0;i<120;i++){
+    if(child.exitCode!==null)throw Error('Fictional runtime failed to start.');
+    try{ready=(await fetch(base+'/api/health')).ok;}catch{/* Test process is still starting. */}
+    if(ready)break;await new Promise(resolve=>setTimeout(resolve,50));
+   }
+   expect(ready).toBe(true);
+   const db=remember(new DatabaseSync(target,{readOnly:true}));expect(oldFingerprint(db)).toBe(f.fingerprint);db.close();
+   const status=await fetch(base+'/api/sales-crm/auth/password/status');expect(await status.json()).toMatchObject({configured:true});
+   const login=await fetch(base+'/api/sales-crm/auth/password/login',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},
+    body:JSON.stringify({email:'rehearsal-admin@example.test',password:fixturePassword})});
+   expect(login.status).toBe(200);
+   const cookie=login.headers.get('set-cookie')!;
+   expect(cookie.includes('__Host-dizzle_sales_session=')&&cookie.includes('HttpOnly')&&cookie.includes('Secure')&&cookie.includes('SameSite=Lax')).toBe(true);
+   const session=await fetch(base+'/api/sales-crm/auth/session',{headers:{Cookie:cookie.split(';')[0]}});
+   expect(session.status).toBe(200);expect(await session.json()).toMatchObject({role:'admin'});
+   expect((await fetch(base+'/api/sales-crm/operational-import',{headers:{Cookie:cookie.split(';')[0]}})).status).toBe(404);
+   expect((await fetch(base+'/api/integrations/zoho/status')).status).toBe(404);
+  }finally{await stopOwnTestChild(child);}
+ },30000);
+ it('retains the existing sole-administrator recovery workflow without issuing any real code or replacing identity',async()=>{
+  const f=await seedVersionTwo(),identity=latest(f.path);
+  expect(()=>identity.recoverSolePasswordAdministrator('demo-o1','different@example.test')).toThrow('matching');
+  const action=identity.recoverSolePasswordAdministrator('demo-o1','rehearsal-admin@example.test');
+  expect(action.purpose).toBe('reset');expect(/^[A-Za-z0-9_-]{43}$/.test(action.code)).toBe(true);
+  const passwords=await createPasswordAuth(identity),signed=await passwords.login('rehearsal-admin@example.test',fixturePassword);
+  expect(identity.resolveSession(signed,false)?.id).toBe(f.adminId);
+ });
+ it('rejects a corrupt candidate snapshot and reserves unique destination names without overwriting a prior backup',async()=>{
+  const f=await seedVersionTwo(),candidate=join(f.folder,'corrupt-backup.sqlite');
+  writeFileSync(candidate,'synthetic corruption, not an identity database');
+  expect(()=>{const db=remember(new DatabaseSync(candidate,{readOnly:true}));db.prepare('PRAGMA integrity_check').all();}).toThrow();
+  const before=hashFile(candidate);expect(()=>openSync(candidate,'wx',0o600)).toThrow();expect(hashFile(candidate)).toBe(before);
+ });
+});
+
+
+it('executes the exact runbook backup/migration/restore payloads only on a fictional private fixture',async()=>{
+ const f=await seedVersionTwo();
+ const text=readFileSync(new URL('../docs/SALES_CRM_IDENTITY_CUTOVER_RUNBOOK.md',import.meta.url),'utf8');
+ const code=(name:string)=>{const found=new RegExp('\\$'+name+"=@'\\r?\\n([\\s\\S]*?)\\r?\\n'@").exec(text);if(!found)throw Error('Runbook payload missing.');return found[1];};
+ const snapshot=join(f.folder,'runbook-backup.sqlite'),manifest=join(f.folder,'runbook.manifest.json'),restoreCheck=join(f.folder,'runbook-restore-check.sqlite');
+ async function run(payload:string,recovery=false){
+  const child=spawn(process.execPath,['--import',pathToFileURL(join(process.cwd(),'node_modules','tsx','dist','loader.mjs')).href,'--input-type=module','-'],{
+   cwd:process.cwd(),env:{...process.env,DIZZLE_IDENTITY_FILE:f.path,DIZZLE_BACKUP_FILE:snapshot,
+    DIZZLE_RESTORE_CHECK_FILE:restoreCheck,DIZZLE_BACKUP_MANIFEST:manifest,
+    DIZZLE_MAINTENANCE_REFERENCE:'synthetic-runbook-only',DIZZLE_RECOVERY_APPROVED:recovery?'true':'false'},
+   stdio:['pipe','ignore','ignore'],
+  });
+  try{const done=once(child,'exit');child.stdin!.end(payload);return (await done)[0];}finally{await stopOwnTestChild(child);}
+ }
+ expect(await run(code('backupCode'))).toBe(0);
+ const savedHash=hashFile(snapshot);
+ expect(await run(code('backupCode'))).not.toBe(0);expect(hashFile(snapshot)).toBe(savedHash);
+ expect(await run(code('migrateCode'))).toBe(0);
+ const upgraded=remember(new DatabaseSync(f.path,{readOnly:true}));
+ expect(upgraded.prepare('PRAGMA user_version').get()!.user_version).toBe(5);expect(oldFingerprint(upgraded)).toBe(f.fingerprint);upgraded.close();
+ const quarantine=join(f.folder,'runbook-failed-schema5.sqlite');
+ if(dirname(quarantine)!==f.folder||dirname(f.path)!==f.folder||existsSync(quarantine))throw Error('Unsafe fictional quarantine.');
+ renameSync(f.path,quarantine);
+ expect(await run(code('restoreCode'),true)).toBe(0);
+ const restored=remember(new DatabaseSync(f.path,{readOnly:true}));
+ expect(restored.prepare('PRAGMA user_version').get()!.user_version).toBe(2);expect(oldFingerprint(restored)).toBe(f.fingerprint);
+ expect(hashFile(snapshot)).toBe(savedHash);
+},30000);

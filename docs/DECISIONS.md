@@ -195,3 +195,16 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Findings:** actual password store remains schema 2; target is 5. Loader applies pending migrations transactionally. Additive new projections preserve legacy rows and home identity; DDL migration does not invalidate/refresh sessions. Later additional-membership provisioning does invalidate affected sessions and remains separate. Raw migration 3 replay is not idempotent; versioned repeat opens are. Old max-version-2 runtime cannot open schema 5, and no down migrations exist.
 
 **Approval boundary:** actual maintenance needs its own genuine reference, exact existing identity target, reviewed current-runtime cutover, writer shutdown, encrypted private verified backup/restore, ACL/retention and stop criteria. This neither invents nor satisfies the five company/email/binding/financial-storage/import references. No relocation/bootstrap of the existing administrator is authorized. [Readiness and proposed commands](SALES_CRM_IDENTITY_MIGRATION_READINESS.md).
+
+
+## November 17, 2026 · Prompt #17C final identity execution runbook
+
+**Source:** user's Prompt #17C, "FINAL IDENTITY DATABASE MIGRATION, BACKUP AND RUNTIME CUTOVER REVIEW". This task authorizes review and disposable rehearsals only.
+
+**Scope / lead:** Codex on feature/sales-crm-identity-cutover-runbook from 52643bd. Runtime/SQL/dependencies unchanged. Review startup paths, process ownership, SQLite-consistent backup, exact maintenance/migration/cutover/recovery commands and go/no-go conditions. No actual backup/restore/upgrade, account/session/member/binding action, live access, existing process shutdown, push, merge or deployment.
+
+**Backup decision:** supersede the prior main-file-copy default with the installed native SQLite backup API and private logical/schema/integrity/restore validation, unique destinations and a verified manifest. A backup's own hash identifies the artifact; source-main-file byte equality is not required for a WAL-consistent snapshot. Real encryption/ACL/retention and explicit maintenance authorization remain prerequisites, not claims made by this report.
+
+**Cutover findings:** openSalesIdentity still auto-creates/migrates and defaults to cwd. Actual identity is 2; actual colocated reporting metadata is 1. Current startup opens reporting first, migrates it to 7 and writes demo metadata. A current-runtime start is not identity-only. Resource inspection found a live client of both files, and proposed stock port3001 is occupied. No clients were stopped.
+
+**Boundary / recommendation:** NO-GO for real maintenance/cutover until protected backup, owner/stop/port controls and a reporting-aware launch/recovery scope are approved. Use existing framework, preserve account/home/password/session records, and keep all five company/email/binding/financial-storage/import references blocked. [Final runbook and proposed commands](SALES_CRM_IDENTITY_CUTOVER_RUNBOOK.md).

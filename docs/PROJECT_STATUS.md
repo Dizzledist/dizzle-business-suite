@@ -2,6 +2,16 @@
 
 Updated: November 17, 2026 (America/Los_Angeles).
 
+## Identity backup and runtime cutover runbook · November 17
+
+Codex is the scoped Prompt #17C lead on **feature/sales-crm-identity-cutover-runbook**, from exact 52643bd. Finalize the backup/migration/cutover/recovery runbook and test SQLite backup, process interruption, wrong paths, authentication and recovery using disposable fictional stores only. Runtime and migration SQL stay unchanged. No real backup/migration/restore, administrator/member/binding action, live data access, process termination, push, merge or deployment. Runbook and synthetic verification are complete; five real reference categories remain blocked. [Final backup/cutover runbook](SALES_CRM_IDENTITY_CUTOVER_RUNBOOK.md)
+
+- Reused the current identity loader. Added eight checks beyond Prompt #17B: read-only SQLite/WAL snapshot, logical restore, owned-child interruption, incorrect-path behavior, actual API-entry/cwd authentication, recovery availability, corrupt/destination guards and execution of the exact runbook payloads on fictional data. Runtime, SQL and dependencies unchanged.
+- Passed 519 Vitest checks/26 files, 16 identity readiness checks, 74 Chromium in eight modes, TypeScript/build. Nine proposed PowerShell blocks and three Node payloads syntax-checked; backup/migration/restore payloads rehearsed only with fictional temporary stores.
+- Actual identity stays schema 2 with one active password administrator; integrity/FK checks passed. Reporting metadata is schema 1, while current API startup opens/upgrades it to 7 and writes demo metadata. Identity-only permission must not cover those writes. No invoice rows read.
+- Read-only Windows resource inspection identified PID15416 using both databases (API3384); frontend PID25496 uses5384. Port3001 is held by another process. No existing process was stopped, and PIDs must be refreshed before any operation.
+- Current recommendation: NO-GO for real maintenance/cutover until explicit approval, protected verified backup/restore, client/port ownership/shutdown and reporting-aware runtime rollback are resolved. No real backup/restore/upgrade, login/reset/member/binding action, provider access, push, merge or deployment.
+
 ## Administrator database migration readiness · November 17
 
 Codex is the scoped Prompt #17B lead on **feature/sales-crm-identity-migration-readiness**, based on exact 980357f. Review identity migrations 3–5, rehearse on a disposable fictional schema-2 store, test preservation/rollback and document a separately approved maintenance procedure. Existing actual identity storage remains read-only; no real backup/migration/provisioning, membership/binding change, live provider/data access, push, merge or deployment. All five real evidence/approval references stay blocked. Rehearsal and readiness documentation are complete. [Migration findings and operator procedure](SALES_CRM_IDENTITY_MIGRATION_READINESS.md)
