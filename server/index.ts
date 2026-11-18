@@ -12,10 +12,16 @@ import {isOperationalImportPanelEnabled} from '../shared/operational-import';
 import {loadImportPolicy} from './sales-crm/auth/import-policy';
 import {OperationalImportService,loadOptionalImportPlan} from './sales-crm/reporting/import-service';
 import {demoImportScenario} from './sales-crm/reporting/import-preview';
+import {runtimeDatabases,validateGuardedRuntime} from './runtime-databases';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Local fixture API cannot run in production mode.');
 process.env.NODE_ENV ??= 'development';
 const ports = localPorts(process.env);
+const databases=runtimeDatabases(process.env);
+if(databases.mode==='guarded'&&isSalesCrmEnabled(process.env)){
+ if(!isSalesPasswordEnabled(process.env))throw Error('Guarded cutover requires existing password authentication.');
+ validateGuardedRuntime(databases);
+}
 let zoho: ZohoManagement | undefined;
 try {
   const config = loadZohoConfig(process.env);
@@ -24,15 +30,17 @@ try {
   console.warn('Zoho integration disabled. Check the local Zoho configuration.');
 }
 let reporting: SyntheticReporting | undefined;
-if (isSalesCrmEnabled(process.env)) {
+if (isSalesCrmEnabled(process.env)&&databases.reportingEnabled) {
   try {
     const { createSyntheticReporting } = await import('./sales-crm/reporting/demo');
     reporting = await createSyntheticReporting({
-      path: process.env.NODE_ENV === 'test' ? ':memory:' : undefined,
+      path: databases.mode==='guarded'?databases.reportingPath:process.env.NODE_ENV === 'test' ? ':memory:' : undefined,
+      mode:databases.mode==='guarded'?'existing':'demo',
       timeZone: process.env.SALES_REPORTING_TIME_ZONE,
       coverageStart: process.env.INITIAL_SALES_RECOGNITION_DATE,
     });
-  } catch {
+  } catch (error) {
+    if(databases.mode==='guarded')throw error;
     console.warn('Synthetic Sales CRM reporting is unavailable. Check the reporting timezone and local database.');
   }
 }
@@ -44,8 +52,9 @@ if (isSalesCrmEnabled(process.env) && isSalesAuthEnabled(process.env)) {
     let bindingPolicy;
     try { bindingPolicy = loadZohoBindingPolicy(process.env); }
     catch { console.warn('Zoho tenant binding disabled. Review its server configuration.'); }
-    salesIdentity = openSalesIdentity(process.env.NODE_ENV === 'test' ? ':memory:' : undefined, Date.now, bindingPolicy);
-  } catch {
+    salesIdentity = openSalesIdentity(databases.mode==='guarded'?databases.identityPath:process.env.NODE_ENV === 'test' ? ':memory:' : undefined, Date.now, bindingPolicy,[],databases.mode==='guarded'?{mode:'current'}:{});
+  } catch (error) {
+    if(databases.mode==='guarded')throw error;
     console.warn('Company sign-in is unavailable. Check the local identity database.');
   }
 }
@@ -65,7 +74,7 @@ if(salesIdentity&&passwords&&isOperationalImportPanelEnabled(process.env)){
  imports=new OperationalImportService({identity:salesIdentity,policy,plan,connection:zoho?.connection,
   preview:reporting?()=>demoImportScenario(reporting!):undefined,configurationError});
 }
-const server = createApi(undefined, zoho, reporting, salesIdentity, { passwords, ports, imports });
+const server = createApi(undefined, zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled });
 server.once('close', () => {
   imports?.close();
   reporting?.db.close();

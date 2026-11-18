@@ -82,6 +82,7 @@ function Workspace({ section, session, controls }: {
     </main>
   );
   const { displayName, integrations } = access.workspace;
+  const financialDisabled=access.workspace.reportingDisabled===true;
   const dashboard = section.path === salesCrmPath;
   const settings = section.path === salesCrmPath + '/settings';
   const reports = section.path === salesCrmPath + '/reports';
@@ -122,8 +123,9 @@ function Workspace({ section, session, controls }: {
           <p>Viewing as {displayName}. This local workspace uses synthetic data.</p>
           {controls}
         </header>
-        {dashboard && historicalEnabled ? <HistoricalReportingModes /> : (dashboard || reports) && <SalesReporting dashboard={dashboard} />}
-        {dashboard && <Dashboard />}
+        {financialDisabled&&(dashboard||reports||reconciliation||evidence)&&<section className="sales-crm-notice" role="status">Financial reports are unavailable during account maintenance.</section>}
+        {!financialDisabled&&(dashboard && historicalEnabled ? <HistoricalReportingModes /> : (dashboard || reports) && <SalesReporting dashboard={dashboard} />)}
+        {dashboard&&!financialDisabled && <Dashboard />}
         {settings && (
           <section className="sales-crm-group" aria-label="Integrations">
             <h2>Integrations</h2>
@@ -137,8 +139,8 @@ function Workspace({ section, session, controls }: {
         {settings&&importReviewEnabled&&session&&<ImportPreflight session={session}/>}
         {users && session && <UserDirectory session={session} />}
         {account && session && <AccountPassword session={session} />}
-        {reconciliation && <RevenueReconciliation />}
-        {evidence && session && <HistoricalEvidence session={session} />}
+        {reconciliation&&!financialDisabled && <RevenueReconciliation />}
+        {evidence&&!financialDisabled && session && <HistoricalEvidence session={session} />}
         {!dashboard && !reports && !users && !account && !reconciliation && !evidence && (
           <section className="panel sales-crm-card">
             <h2>Development placeholder</h2>

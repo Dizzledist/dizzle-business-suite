@@ -2,6 +2,16 @@
 
 Updated: November 17, 2026 (America/Los_Angeles).
 
+## Independent identity maintenance and guarded cutover · November 17
+
+Prompt #17D completed locally on **feature/sales-crm-migration-isolation**, from c594df6 on feature/sales-crm-identity-cutover-runbook (the older readiness branch remains 52643bd). Codex implemented approved-backup identity-only maintenance through the existing migration framework, header-only preflight, and explicit guarded/current-schema account startup with reporting disabled. **Technical GO for the synthetic procedure; authorization NO-GO for real execution.** [Isolation report and proposed runbook](SALES_CRM_MIGRATION_ISOLATION.md).
+
+TypeScript/build, **546 Vitest across 27 files** (27 new isolation tests; all 16 prior readiness/backup tests) and **82 Chromium across nine modes** passed. Reporting1 stays byte-identical and is never opened by identity maintenance, including locked/sentinel cases. Existing admin/password/session/home membership survive; native ownership, approved-backup/digest/expiry, wrong-path/schema, lock/rollback, repeat and actual runtime/CLI guards are rehearsed only with fictional data. All existing Operational/Verified/tenant/Zoho/warehouse suites pass. Lint unconfigured.
+
+No real database/private configuration inspection, backup/migration/restore, real process inventory/shutdown, account/provisioning/binding action, provider access, push, merge, deployment or Management changes occurred. Separate maintenance/inspection/shutdown/protected-backup/cutover/recovery authority is still required. All five business references remain undocumented/blocked. Reporting1→7 remains a separately reviewed operation; account-only guarded startup does not require it.
+
+Pre-change trace: server/index.ts opens createSyntheticReporting first when CRM is enabled; demo.ts mkdir/openReportingDatabase applies reporting 001–007 and seeds metadata; then openSalesIdentity resolves cwd/.sales-auth-private and applies 001–005. Both use server/sqlite.ts pending-version BEGIN IMMEDIATE. npm dev/dev:api/direct API and bootstrap/recover can reach identity auto-initialization. Vite alone has no SQLite access; test servers use memory/guarded disposable paths. There is no scheduled production worker. The existing identity loader is already independently callable, but it creates missing files and lacks a dedicated approved-backup/ownership operation. Documented before runtime edits; legacy default behavior will stay available.
+
 ## Identity backup and runtime cutover runbook · November 17
 
 Codex is the scoped Prompt #17C lead on **feature/sales-crm-identity-cutover-runbook**, from exact 52643bd. Finalize the backup/migration/cutover/recovery runbook and test SQLite backup, process interruption, wrong paths, authentication and recovery using disposable fictional stores only. Runtime and migration SQL stay unchanged. No real backup/migration/restore, administrator/member/binding action, live data access, process termination, push, merge or deployment. Runbook and synthetic verification are complete; five real reference categories remain blocked. [Final backup/cutover runbook](SALES_CRM_IDENTITY_CUTOVER_RUNBOOK.md)

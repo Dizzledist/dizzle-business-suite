@@ -205,3 +205,14 @@ The user's Prompt #16 authorizes an isolated disabled live path, with no actual 
 - Live discovery traverses all provider pages under approved bounds, not first-old-invoice cutoff. Persistent queue/lease/execution fencing, source generation and cumulative quotas support resume. Unobserved rows are flagged, never automatically deleted. Traversal completion alone is insufficient coverage; require independent count/evidence, no stale/order/metadata gaps and reconciliation before use.
 - Default-off variables: SALES_OPERATIONAL_IMPORT_PANEL_ENABLED and SALES_ZOHO_LIVE_IMPORT_ENABLED; private SALES_ZOHO_IMPORT_PLAN_PATH, SALES_ZOHO_IMPORT_APPROVED_DIGEST, SALES_ZOHO_IMPORT_APPROVAL_REFERENCE. Actual values remain unset/disabled.
 - Existing four READ scopes/GET allowlist unchanged. Existing Accounts refresh POST is separately bounded; this path refuses replacement refresh tokens. No scheduler, actual provisioning, live report, commissions, Samples/OCR, push or deployment is enabled.
+
+
+## November 17, 2026 · Identity-only maintenance and guarded startup
+
+Prompt #17D adds two local operator commands: db:preflight with explicit --identity/--reporting paths, and db:migrate:identity with an exact private --plan. Neither loads application/OAuth configuration. Preflight reads file headers/metadata only (zero SQLite connections; executionPermitted=false). Query-only Windows resource inspection is unavailable/blocked without PowerShell 7 or native support.
+
+The existing SQLite helper gains optional existing-file/current-schema/expected-version/exclusive-validation settings; default migration order/behavior and SQL remain unchanged. Identity maintenance uses that one framework, accepts only 2→5 or unchanged5, requires current approved plan digest/reference, verified private backup/restore evidence and quiescent ownership, and compares every old identity row inside the exclusive transaction. It cannot open reporting or initialize providers.
+
+Guarded runtime requires explicit existing identity5 and, only when enabled, reporting7 paths; no schema migration or fixture refresh/seed. SALES_REPORTING_ENABLED=false skips reporting completely and adds optional reportingDisabled=true to authenticated SalesCrmWorkspace. React consumes this to show financial unavailability and avoid report fetches. Authenticated financial/report/PDF/evidence/Operational/import routes return 503; login, session, account and role-protected directory keep their existing contracts. No secret/path/schema fields enter the workspace.
+
+New variable names: SALES_DATABASE_STARTUP_MODE, SALES_IDENTITY_DATABASE_PATH, SALES_REPORTING_DATABASE_PATH, SALES_REPORTING_ENABLED, SALES_IDENTITY_MAINTENANCE_ENABLED, SALES_IDENTITY_MAINTENANCE_APPROVED_DIGEST, SALES_IDENTITY_MAINTENANCE_APPROVAL_REFERENCE. Legacy automatic demo startup remains supported. Actual configuration is not changed. [Procedure, compatibility and evidence](SALES_CRM_MIGRATION_ISOLATION.md).

@@ -2,6 +2,8 @@
 
 Prompt #17C · November 17, 2026 · America/Los_Angeles
 
+**Prompt #17D update:** [Independent migration and guarded cutover](SALES_CRM_MIGRATION_ISOLATION.md) supersedes sections 9/11 for future identity maintenance and account-only startup. Use its approved-plan CLI and reporting-disabled guarded runtime. The earlier inline migration/runtime commands below are historical rehearsal evidence, not the current execution path. Backup/restore payloads remain the reviewed native mechanism; real operations still require separate approval. Historical real database/process observations below were not refreshed in #17D.
+
 **Decision: NO-GO for real execution.** This is a reviewed preparation runbook, not authorization. No real backup, restore, upgrade, account change, provisioning, binding, live access or process shutdown was performed.
 
 The migration rehearsal is successful. Actual maintenance is blocked by missing approval, protected backup/encryption/retention evidence, active database clients and a runtime side effect: the existing reporting store is schema 1, while candidate startup opens/upgrades it to 7 and writes demo metadata. Identity-only approval must not silently include those reporting writes.

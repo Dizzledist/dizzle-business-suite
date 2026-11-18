@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "build": "tsc --noEmit && vite build",
-    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e"
+    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
+    "db:preflight": "tsx scripts/database-preflight.ts",
+    "db:migrate:identity": "tsx scripts/migrate-identity.ts"
   },
   "dependencies": {
     "argon2": "0.45.2",

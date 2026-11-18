@@ -14,12 +14,14 @@ export async function createSyntheticReporting({
   timeZone = defaultReportingTimeZone,
   coverageStart = '2026-10-01',
   now = Date.now,
+  mode = 'demo' as 'demo'|'existing',
 } = {}) {
   const calendar = reportingCalendar(timeZone);
   const coverageFrom = calendar.startOfDay(coverageStart);
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
-  const db = openReportingDatabase(path);
+  if (mode==='demo'&&path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = openReportingDatabase(path,mode==='existing'?{mode:'current'}:{});
   try {
+    if(mode==='existing')return {db,calendar,now,coverageStart,coverageFrom};
     const start = now();
     const dates = calendar.resolve({ preset: 'mtd' }, start);
     const today = calendar.resolve({ preset: 'today' }, start).selected;

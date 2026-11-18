@@ -111,3 +111,12 @@ Private workers reuse hashed existing workload credentials, tied to issuer, sour
 All original live dashboard, invoices/detail/PDF, products/payments/search/export/reconciliation and ordinary sync capabilities remain hard-disabled. A saved grant, approved binding or visible Settings page does not enable them. Shared customer access, Marketing/Google roles and department selection confer no financial access.
 
 Operational mappings use stable source IDs/current approved owners and retain observation history. Unmapped values remain administrator exceptions, never guessed rep credit. Frozen Verified credit/evidence and existing home administrator credentials stay unchanged. No actual membership or binding activation occurred.
+
+
+## November 17, 2026 · Database-maintenance authorization boundary
+
+Prompt #17D authorizes synthetic remediation only. A new local identity-only CLI requires a separately documented genuine maintenance reference, exact unexpired approved plan digest, existing canonical targets, verified private backup/restore evidence, ownership checks and exclusive transaction. Operator environment gates do not establish human approval by themselves. Header-only preflight is never permission to execute.
+
+Guarded account startup must use an already migrated identity5. Reporting can stay disabled/unopened at1; financial routes remain unavailable. Provider/tenant/import activation is rejected in guarded configuration, live financial capabilities remain empty, and backend session/role/origin/CSRF enforcement is preserved. No employee code, password, account or membership is changed by migration/startup. Normal login/session activity requires the eventual maintenance/cutover authorization and is distinct from schema preservation.
+
+Real inspection, shutdown, backup, identity upgrade, controlled startup/authentication writes and rollback still need scoped authority and protected-storage evidence. Reporting upgrade is separate. Five company-email/provisioning/binding/financial-storage/import references remain undocumented/blocked; maintenance does not supply them. No actual identity or financial file was inspected or operated on in this task. [Current runbook](SALES_CRM_MIGRATION_ISOLATION.md).

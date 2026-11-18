@@ -5,6 +5,7 @@ export const salesCrmApiWorkspace = '/api/sales-crm/workspace';
 
 export interface SalesCrmWorkspace {
   displayName: string;
+  reportingDisabled?:boolean;
   historicalEvidenceEnabled?: boolean;
   tenantAuthorizationEnabled?: boolean;
   operationalImportEnabled?:boolean;

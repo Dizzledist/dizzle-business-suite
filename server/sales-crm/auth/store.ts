@@ -4,7 +4,9 @@ import { dirname, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { accountStatuses, salesRoles, type AccountStatus, type SalesDirectory, type SalesRole } from '../../../shared/sales-auth';
-import { openSqliteDatabase, transaction } from '../../sqlite';
+import { openSqliteDatabase, transaction, type DatabaseOpenOptions } from '../../sqlite';
+import {identityMigrations,assertIdentitySchema} from './schema';
+import {requireStandaloneDatabase} from '../../database-files';
 import { ApiError } from '../../workflow';
 import type { ReportingScope } from '../reporting/routes';
 import { absoluteLifetime, idleLifetime, isSessionToken, newSessionToken, sessionDigest } from './sessions';
@@ -64,6 +66,7 @@ type PasswordAction = { id: string; organization_id: string; purpose: PasswordPu
 
 export function openSalesIdentity(
   path = resolve('.sales-auth-private', 'identity.sqlite'), now = Date.now, policy?: ZohoBindingPolicy, capabilities: readonly FinancialCapability[] = [],
+  options:Pick<DatabaseOpenOptions,'mode'>={},
 ) {
   const validated = policy ? loadZohoBindingPolicy({
     SALES_ZOHO_TENANT_ID: policy.tenantId, SALES_ZOHO_APPROVAL_REFERENCE: policy.approvalReference,
@@ -71,18 +74,15 @@ export function openSalesIdentity(
     SALES_TENANT_PROVISIONING_APPROVAL_REFERENCE: policy.provisioningApprovalReference,
     SALES_TENANT_PROVISIONING_PLAN_DIGEST: policy.provisioningPlanDigest,
   }) : undefined;
-  if (path !== ':memory:') {
+  if(options.mode==='current')requireStandaloneDatabase(path,[5]);
+  else if (path !== ':memory:') {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     try { closeSync(openSync(path, 'wx', 0o600)); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
   }
-  const db = openSqliteDatabase(path, [
-    new URL('./migrations/001-identity.sql', import.meta.url),
-    new URL('./migrations/002-password-credentials.sql', import.meta.url),
-    new URL('./migrations/003-zoho-binding.sql', import.meta.url),
-    new URL('./migrations/004-tenant-authorization.sql', import.meta.url),
-    new URL('./migrations/005-import-workload.sql', import.meta.url),
-  ]);
+  const db = openSqliteDatabase(path,identityMigrations,options.mode==='current'?{
+    mode:'current',mustExist:true,before:assertIdentitySchema,
+  }:{});
   return new SalesIdentityStore(db, now, validated, capabilities);
 }
 

@@ -208,3 +208,14 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Cutover findings:** openSalesIdentity still auto-creates/migrates and defaults to cwd. Actual identity is 2; actual colocated reporting metadata is 1. Current startup opens reporting first, migrates it to 7 and writes demo metadata. A current-runtime start is not identity-only. Resource inspection found a live client of both files, and proposed stock port3001 is occupied. No clients were stopped.
 
 **Boundary / recommendation:** NO-GO for real maintenance/cutover until protected backup, owner/stop/port controls and a reporting-aware launch/recovery scope are approved. Use existing framework, preserve account/home/password/session records, and keep all five company/email/binding/financial-storage/import references blocked. [Final runbook and proposed commands](SALES_CRM_IDENTITY_CUTOVER_RUNBOOK.md).
+
+
+## November 17, 2026 · Prompt #17D migration isolation
+
+**Source / lead:** user's explicit Prompt #17D, Codex implementation on feature/sales-crm-migration-isolation from exact c594df6ae1c41ca377b1cb211aa4f3ffca8929d3. This supersedes only the technical coupling/no-safe-runtime finding from #17C, not its real-execution NO-GO or approval requirements.
+
+**Decision:** retain existing automatic local demo migrations; extend the common transactional SQLite framework with an approved identity-only operation and current-schema guarded runtime. Preflight reads headers/metadata, not SQLite, so cannot generate database sidecars. Require separate exact private plan/verified backup/restore evidence and query-only Windows ownership checks before exclusive identity 003–005. Reject unknown ownership, aliases/wrong types/missing/unexpected versions or source drift. Do not introduce another migration engine or modify existing SQL.
+
+**Cutover:** explicit existing identity path avoids accidental empty bootstrap from a new cwd. Reporting-disabled guarded startup needs identity5 only and never opens reporting1; reporting-enabled requires separately prepared7 with no seed/metadata refresh and refuses source-bound stores. Backend blocks financial routes and UI reports unavailability while authentication/account/directory work. Guarded configuration refuses provider/tenant/import activation.
+
+**Result / limits:** 546 Vitest, 82 Chromium, TypeScript/build passed on fictional stores. Technical GO for the limited tested procedure; real inspection/backup/migration/shutdown/cutover remain NO-GO pending genuine maintenance/process/protected-backup/recovery approval. Real data/private configuration/processes not inspected; no business references invented, company provisioned, binding activated, live reads/import/reporting, Management change, push, merge or deployment. [Implementation and runbook](SALES_CRM_MIGRATION_ISOLATION.md).

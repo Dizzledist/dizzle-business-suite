@@ -25,7 +25,7 @@ import { managementRoute,managementMethod,type ManagementContext } from '../repo
 export async function getAuthenticatedSalesCrm(
   req: IncomingMessage, res: ServerResponse, url: URL, identity: SalesIdentityStore | undefined,
   reporting: SyntheticReporting | undefined, origins: readonly string[],
-  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,
+  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,
 ) {
   if (!identity) throw new ApiError(503, 'Company sign-in is unavailable.');
   if (req.headers['x-demo-identity'] !== undefined) throw new ApiError(401, 'Company sign-in required.');
@@ -42,6 +42,9 @@ export async function getAuthenticatedSalesCrm(
     res.setHeader('Set-Cookie', sessionCookie(null));
     return { signedOut: true };
   }
+
+  if(reportingDisabled&&[reportingApi,methodsApi,evidenceApi,reconciliationApi,managementApi,operationalImportApi].some(path=>url.pathname===path||url.pathname.startsWith(path+'/')))
+    throw new ApiError(503,'Financial reports are unavailable during account maintenance.');
 
   if(url.pathname===operationalImportApi||url.pathname.startsWith(operationalImportApi+'/')){
     if(!passwordMode)throw new ApiError(403,'Company password session required.');
@@ -97,6 +100,7 @@ export async function getAuthenticatedSalesCrm(
   if (url.pathname === salesCrmApiWorkspace) {
     return {
       displayName: user.name,
+      ...(reportingDisabled?{reportingDisabled:true}:{}),
       ...(passwordMode&&imports&&isOperationalImportPanelEnabled(process.env)&&imports.canReview(token)?{operationalImportEnabled:true}:{}),
       ...(passwordMode && isTenantAuthorizationEnabled(process.env) && identity.tenant.canReview(token) ? {tenantAuthorizationEnabled:true} : {}),
       ...(passwordMode && user.role === 'admin' && isHistoricalEvidenceEnabled(process.env) ? { historicalEvidenceEnabled: true } : {}),

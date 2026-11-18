@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { openSqliteDatabase } from '../../sqlite';
+import { openSqliteDatabase,type DatabaseOpenOptions } from '../../sqlite';
+import {requireStandaloneDatabase} from '../../database-files';
 import type { ZohoInvoice } from '../zoho/invoice';
 import { exactInstant, moneyUnits, settlement, type RecognitionEvidence } from './model';
 import { saveInvoiceDetails } from './invoice-details';
@@ -7,7 +8,8 @@ import { reviewedRecognition, saveEvidenceReview } from './evidence';
 
 export { transaction } from '../../sqlite';
 
-export function openReportingDatabase(path: string) {
+export function openReportingDatabase(path: string,options:Pick<DatabaseOpenOptions,'mode'>={}) {
+  if(options.mode==='current')requireStandaloneDatabase(path,[7]);
   return openSqliteDatabase(path, [
     new URL('./migrations/001-invoice-reporting.sql', import.meta.url),
     new URL('./migrations/002-invoice-details.sql', import.meta.url),
@@ -16,7 +18,13 @@ export function openReportingDatabase(path: string) {
     new URL('./migrations/005-source-boundary.sql', import.meta.url),
     new URL('./migrations/006-management-operational.sql', import.meta.url),
     new URL('./migrations/007-operational-import.sql', import.meta.url),
-  ]);
+  ],options.mode==='current'?{mode:'current',mustExist:true,before:db=>{
+    const names=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>String(row.name)));
+    if(['reporting_invoices','reporting_invoice_lines','reporting_source_boundary','reporting_operational_invoices','reporting_import_runs'].some(name=>!names.has(name))||names.has('sales_users'))
+      throw Error('Configured file is not current reporting storage.');
+    if(Number(db.prepare('SELECT COUNT(*) AS n FROM reporting_source_boundary').get()!.n))
+      throw Error('Source-bound financial stores cannot be opened as demo reporting.');
+  }}:{});
 }
 
 export function saveSalesperson(db: DatabaseSync, organization: string, source: string, user: string, name: string) {
