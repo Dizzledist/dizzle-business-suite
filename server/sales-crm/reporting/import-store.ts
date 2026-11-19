@@ -51,6 +51,7 @@ export function readImportMetadata(plan:OperationalImportPlan){
   return {
    state:db.prepare('SELECT next_page,last_success_at,last_error FROM reporting_sync_state WHERE organization_id=?').get(plan.tenantId),
    run:db.prepare('SELECT records_processed,records_skipped,coverage,last_chunk_at,reconciliation_status FROM reporting_import_runs WHERE plan_digest=?').get(importPlanDigest(plan)),
+   chunksStarted:Number(db.prepare("SELECT COUNT(*) AS n FROM reporting_import_events WHERE plan_digest=? AND event='chunk-started'").get(importPlanDigest(plan))?.n??0),
    paused:db.prepare('SELECT paused FROM reporting_operational_control WHERE tenant_id=?').get(plan.tenantId)?.paused===1,
    awaitingReview:Number(db.prepare('SELECT COUNT(DISTINCT invoice_id) AS count FROM reporting_operational_exceptions WHERE tenant_id=?').get(plan.tenantId)?.count??0)
   };

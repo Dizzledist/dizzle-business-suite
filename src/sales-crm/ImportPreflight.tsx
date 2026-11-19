@@ -40,6 +40,7 @@ export function ImportPreflight({session}:{session:SalesSessionView}){
     <dt>Import source</dt><dd>Existing read-only Zoho Inventory connection</dd>
     <dt>Date range</dt><dd>{data.from} to {data.through} · America/Los_Angeles</dd>
     <dt>Configured chunk limits</dt><dd>{data.limits?data.limits.recordsPerChunk+' records · '+data.limits.pagesPerChunk+' pages · '+data.limits.requestsPerChunk+' GET attempts':'No approved limits'}</dd>
+    {data.chunkBudget&&<><dt>Approved execution chunks</dt><dd>{data.chunkBudget.used} / {data.chunkBudget.maximum}</dd></>}
     <dt>Last successful sync</dt><dd>{data.lastSuccessfulSync??'Not observed'}</dd>
     <dt>Current checkpoint</dt><dd>{data.checkpoint??'Not started'}</dd>
     <dt>Processed / skipped observations</dt><dd>{data.processed??'Unknown'} / {data.skipped??'Unknown'}</dd>

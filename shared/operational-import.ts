@@ -9,6 +9,7 @@ export interface ImportReadiness {
  from:'2026-10-01';through:string;limits:{recordsPerChunk:number;pagesPerChunk:number;requestsPerChunk:number}|null;
  lastSuccessfulSync:string|null;checkpoint:number|null;processed:number|null;skipped:number|null;awaitingReview:number|null;
  errors:string[];coverage:string;freshness:string;reconciliation:string;planId:string|null;paused:boolean;
+ chunkBudget?:{used:number;maximum:number};
 }
 export interface ImportDryRun {
  source:'synthetic';writes:0;providerRequests:0;basis:'operational';eligible:string[];excluded:{id:string;reason:string}[];

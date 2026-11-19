@@ -50,7 +50,9 @@ export async function getAuthenticatedSalesCrm(
     return companySetupRoute(req,res,url,token,companySetup,origins);
   }
 
-  if(reportingDisabled&&[reportingApi,methodsApi,evidenceApi,reconciliationApi,managementApi,operationalImportApi].some(path=>url.pathname===path||url.pathname.startsWith(path+'/')))
+  if(reportingDisabled&&!(imports&&isOperationalImportPanelEnabled(process.env)&&
+    (url.pathname===operationalImportApi||url.pathname.startsWith(operationalImportApi+'/')))&&
+    [reportingApi,methodsApi,evidenceApi,reconciliationApi,managementApi,operationalImportApi].some(path=>url.pathname===path||url.pathname.startsWith(path+'/')))
     throw new ApiError(503,'Financial reports are unavailable during account maintenance.');
 
   if(url.pathname===operationalImportApi||url.pathname.startsWith(operationalImportApi+'/')){

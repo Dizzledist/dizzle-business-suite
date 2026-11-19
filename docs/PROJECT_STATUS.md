@@ -204,3 +204,10 @@ Synthetic tests precede runtime changes. No push, merge, deployment, Management 
 
 
 Company handoff preparation is now verified: 555 Vitest/28 files, 86 Chromium/ten modes, TypeScript/default build/local-feature bundle passed. Twenty changed files passed source/secret/artifact review; protected auth/Zoho/migration SQL untouched. The signed-in Settings handoff is ready for the exact B review. No real B activation or local preview replacement has occurred; current preview remains the approved A runtime.
+
+
+## November 18, 2026 · B complete; controlled first import prepared
+
+Codex continues feature/sales-crm-live-operational. Genuine B approval was executed: the same administrator retains home demo-o1/password, has one additional Dizzle Distribution membership, re-signed in and selected the company; binding revision1 targets821729823. Original reporting1/encrypted grant unchanged. Actual provider/import count remains zero.
+
+Scoped C preparation reuses the existing import engine and adds a strict private approval gate to controlled startup plus a transactionally persistent one-chunk audit budget. Financial views and all10 live capabilities remain disabled; alternate provider management routes are absent on this backend. No SQL changes or new engine. [Review and operator contract](SALES_CRM_CONTROLLED_FIRST_IMPORT.md). Pending request references are not approvals. C must separately decide storage protection/backup and actual bounded reads; D/E remain blocked.

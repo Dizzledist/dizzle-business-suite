@@ -15,10 +15,10 @@ import {mirrorInvoice,operationalInvoiceDetail} from '../../server/sales-crm/zoh
 import type {SalesRole} from '../../shared/sales-auth';
 import type {ImportPreviewScenario} from '../../server/sales-crm/reporting/import-preview';
 
-export async function importFixture(options:{enabled?:boolean;limits?:Partial<OperationalImportPlan['limits']>;plan?:Partial<OperationalImportPlan>}={}){
+export async function importFixture(options:{now?:number;enabled?:boolean;limits?:Partial<OperationalImportPlan['limits']>;plan?:Partial<OperationalImportPlan>}={}){
  if(process.env.NODE_ENV!=='test')throw Error('Import fixtures require explicit test mode.');
  const folder=realpathSync(mkdtempSync(join(tmpdir(),'dizzle-import-fixture-'))),path=join(folder,'reporting.sqlite'),identityPath=join(folder,'identity.sqlite');
- let at=Date.parse(engineInput.now);
+ let at=options.now??Date.parse(engineInput.now);
  const initialPolicy={...fixturePolicy,provisioningApprovalReference:'synthetic-real-provisioning'};
  let identity=openSalesIdentity(identityPath,()=>at,initialPolicy),passwords=await createPasswordAuth(identity);
  const setup=identity.bootstrapPasswordAdministrator('demo-o1',{name:'Synthetic import administrator',email:'import-admin@example.test',department:'sales',team:null});

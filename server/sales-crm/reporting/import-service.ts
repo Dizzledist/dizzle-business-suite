@@ -33,13 +33,18 @@ export interface ImportServiceOptions {
  identity:SalesIdentityStore;policy:ImportPolicy;plan?:OperationalImportPlan;connection?:ZohoConnection;
  preview?:()=>ImportPreviewScenario;comparison?:()=>{actual:OperationalComparison;reference:OperationalComparison};
  now?:()=>number;configurationError?:boolean;
+ executionControl?:{maxTotalChunks:number;initialOnly?:boolean};
 }
 export class OperationalImportService {
  private store:SourceBoundFinancialStore|undefined;
  private running=false;
  private historyRunning=false;
  private now:()=>number;
- constructor(private options:ImportServiceOptions){this.now=options.now??Date.now;}
+ constructor(private options:ImportServiceOptions){
+  this.now=options.now??Date.now;
+  if(options.executionControl&&(!Number.isSafeInteger(options.executionControl.maxTotalChunks)||options.executionControl.maxTotalChunks<1))
+   throw Error('A positive cumulative chunk limit is required.');
+ }
  canReview(token:string){try{this.options.identity.tenant.readinessAdministrator(token);return true;}catch{return false;}}
  private credentialsSource(){
   const p=this.options.plan;if(!p)throw new ApiError(403,'A separately approved private import plan is required.');
@@ -60,17 +65,19 @@ export class OperationalImportService {
    try{identity.tenant.authorizeImport({sessionToken:token},this.credentialsSource(),plan,policy);}catch{blockers.push('separate-execution-approval-required');}
    try{validateImportStorage(plan);}catch{blockers.push('approved-private-storage-required');}
   }
-  let state:Record<string,unknown>|undefined,run:Record<string,unknown>|undefined,paused=false,awaitingReview:number|null=null;
+  let state:Record<string,unknown>|undefined,run:Record<string,unknown>|undefined,paused=false,awaitingReview:number|null=null,chunksStarted=0;
   if(this.store&&plan&&review.tenantId===plan.tenantId){
+   chunksStarted=Number(this.store.db.prepare("SELECT COUNT(*) AS n FROM reporting_import_events WHERE plan_digest=? AND event='chunk-started'").get(importPlanDigest(plan))?.n??0);
    state=this.store.db.prepare('SELECT * FROM reporting_sync_state WHERE organization_id=?').get(plan.tenantId);
    run=this.store.db.prepare('SELECT * FROM reporting_import_runs WHERE plan_digest=?').get(importPlanDigest(plan));
    paused=this.store.db.prepare('SELECT paused FROM reporting_operational_control WHERE tenant_id=?').get(plan.tenantId)?.paused===1;
    awaitingReview=Number(this.store.db.prepare('SELECT COUNT(DISTINCT invoice_id) AS count FROM reporting_operational_exceptions WHERE tenant_id=?').get(plan.tenantId)?.count??0);
   }
   if(!this.store&&plan&&review.eligible&&review.tenantId===plan.tenantId&&policy.digest===importPlanDigest(plan)){
-   try{const metadata=readImportMetadata(plan);if(metadata){state=metadata.state;run=metadata.run;paused=metadata.paused;awaitingReview=metadata.awaitingReview;}}
+   try{const metadata=readImportMetadata(plan);if(metadata){state=metadata.state;run=metadata.run;paused=metadata.paused;awaitingReview=metadata.awaitingReview;chunksStarted=metadata.chunksStarted;}}
    catch{blockers.push('import-checkpoint-metadata-unavailable');}
   }
+  if(this.options.executionControl&&chunksStarted>=this.options.executionControl.maxTotalChunks)blockers.push('approved-chunk-budget-exhausted');
   if(paused)blockers.push('import-paused');
   if(this.running||this.historyRunning)blockers.push('import-already-running');
   const error=state?.last_error&&safeErrors.has(String(state.last_error))?String(state.last_error):null;
@@ -83,7 +90,8 @@ export class OperationalImportService {
    skipped:typeof run?.records_skipped==='number'?run.records_skipped:null,awaitingReview,errors:error?[error]:[],
    coverage:typeof run?.coverage==='string'?run.coverage:'not-started',freshness:typeof run?.last_chunk_at==='number'?new Date(run.last_chunk_at).toISOString():'not-observed',
    reconciliation:typeof run?.reconciliation_status==='string'?run.reconciliation_status:'not-reviewed',
-   planId:plan&&review.eligible?importPlanDigest(plan):null,paused};
+   planId:plan&&review.eligible?importPlanDigest(plan):null,paused,
+   ...(this.options.executionControl?{chunkBudget:{used:chunksStarted,maximum:this.options.executionControl.maxTotalChunks}}:{})};
  }
  reviewExceptions(token:string){
   const {identity,plan,policy}=this.options;
@@ -150,6 +158,7 @@ export class OperationalImportService {
   identity.tenant.authorizeImport(credentials,this.credentialsSource(),plan,policy);
   if(selected.planId!==importPlanDigest(plan))throw new ApiError(409,'Import plan changed; review preflight again.');
   if(selected.mode==='rescan'&&!plan.allowRescan)throw new ApiError(403,'A separately approved rescan policy is required.');
+  if(this.options.executionControl?.initialOnly&&selected.mode!=='continue')throw new ApiError(403,'Only the separately approved initial chunk is allowed.');
   if(this.running)throw new ApiError(409,'Import already running.');
   this.running=true;
   try{
@@ -168,6 +177,14 @@ export class OperationalImportService {
    const state=this.store.db.prepare('SELECT * FROM reporting_sync_state WHERE organization_id=?').get(plan.tenantId)!;
    const queued=Number(this.store.db.prepare('SELECT COUNT(*) AS count FROM reporting_sync_queue WHERE organization_id=?').get(plan.tenantId)!.count);
    if(selected.mode==='continue'&&state.initial_done===1&&!queued&&Number(importRun(this.store,plan).organization_verified)===1)return {outcome:'complete' as const,requests:0,liveReporting:false};
+   if(this.options.executionControl)transaction(this.store.db,()=>{
+    const db=this.store!.db,digest=importPlanDigest(plan);
+    const started=Number(db.prepare("SELECT COUNT(*) AS n FROM reporting_import_events WHERE plan_digest=? AND event='chunk-started'").get(digest)!.n);
+    if(started>=this.options.executionControl!.maxTotalChunks)throw new ApiError(403,'The approved cumulative chunk budget is exhausted.');
+    const run=importRun(this.store!,plan);
+    db.prepare('INSERT INTO reporting_import_events(plan_digest,event,at,category,inventory_requests,accounts_refreshes) VALUES(?,?,?,?,?,?)')
+     .run(digest,'chunk-started',this.now(),'approved-execution',run.inventory_requests,run.accounts_refreshes);
+   });
    if(selected.mode==='retry-failed'){
     const ids=this.store.db.prepare('SELECT invoice_id FROM reporting_sync_queue WHERE organization_id=? AND attempts>0 LIMIT 100').all(plan.tenantId).map(r=>String(r.invoice_id));
     engine.retryFailed(ids);

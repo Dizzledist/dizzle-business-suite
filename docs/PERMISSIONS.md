@@ -129,3 +129,8 @@ The master execution prompt explicitly permits safe local implementation and ind
 Company email evidence must name the same existing password administrator. The new default-off controlled Settings adapter requires that identity and strict genuine operator-approved B records for mutation. It delegates to the existing provisioning/binding methods; it cannot mint a privileged session, create another account, change the home organization, assign arbitrary roles, alter OAuth credentials or enable financial/import capabilities. Session invalidation and re-login remain mandatory.
 
 Company selection is a membership-checked context preference, never an authority. All ten live financial capabilities remain denied. Real provisioning/binding, fresh schema5 backup and preview restart require the specific B review; provider/import/storage and financial exposure still require C/D/E. [Adapter and review scope](SALES_CRM_CONTROLLED_COMPANY_SETUP.md).
+
+
+## November 18, 2026 · C remains a separate authority
+
+Actual approved B membership/binding and re-login do not authorize financial storage/import. Controlled import requires a genuine private C decision and the existing active named password administrator/plan/binding guards. Pending request IDs grant nothing. Startup rejects absent/changed/expired/widened approval; a persistent cumulative chunk allowance prevents repeated clicks or restarts from extending C. Provider attempts remain individually charged/guarded. Failed chunks cannot be retried without separately reviewed authority. Account/company mode remains compatible and all10 live financial capabilities stay denied. D/E are not implied. [Operator/security boundary](SALES_CRM_CONTROLLED_FIRST_IMPORT.md).

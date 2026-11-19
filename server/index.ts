@@ -73,10 +73,11 @@ if(salesIdentity&&passwords&&isOperationalImportPanelEnabled(process.env)){
  let policy,plan,configurationError=false;
  try{policy=loadImportPolicy(process.env);plan=loadOptionalImportPlan(process.env);}catch{configurationError=true;policy=loadImportPolicy({});}
  imports=new OperationalImportService({identity:salesIdentity,policy,plan,connection:zoho?.connection,
-  preview:reporting?()=>demoImportScenario(reporting!):undefined,configurationError});
+  preview:reporting?()=>demoImportScenario(reporting!):undefined,configurationError,executionControl:databases.controlledImport});
 }
 const companySetup=salesIdentity&&passwords?loadCompanySetup(process.env,databases.identityPath,salesIdentity):undefined;
-const server = createApi(undefined, zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled,companySetup });
+// Controlled import exposes the connection only through its budgeted source; OAuth/sample management stays on the existing separate backend.
+const server = createApi(undefined, databases.controlledImport?undefined:zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled,companySetup });
 server.once('close', () => {
   imports?.close();
   reporting?.db.close();

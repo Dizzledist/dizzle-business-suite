@@ -228,3 +228,10 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Decision:** reuse TenantAuthorization provisioning/binding and existing password/CSRF through a narrow optional Settings adapter instead of an operator token bypass or another identity system. Controlled current-schema startup keeps old reporting unopened and providers/import/finance disabled. Private genuine verification/approval records are separate from client choices. Provisioning keeps stable identity/home/password, adds the approved membership and requires re-login before binding. No SQL changes.
 
 **Boundary:** A has real private migration/backup/login evidence, and genuine company-email profile verification exists. Those events do not authorize real B activation, financial storage/import or live capabilities. [Design and gates](SALES_CRM_CONTROLLED_COMPANY_SETUP.md).
+
+
+## November 18, 2026 · Enforce the approved first-chunk boundary
+
+**Source:** master execution checkpoint C requires one maximum execution chunk, separately from its40/10/2 request/detail/refresh budgets. Actual B approval/re-login/binding completed; C is pending.
+
+**Decision:** reuse existing import events for a transactional cumulative chunk-start count, not just the prior per-invocation limit. A failed/interrupted chunk consumes C. Add a narrow private-envelope startup check around the existing plan/policy; keep all finance flags off and remove alternate provider management exposure on this controlled backend. Existing automatic/guarded/default import behavior and SQL are preserved. Pending approval-request IDs identify reviewable proposals and confer no authority. Separate explicit financial-storage protection/backup acceptance remains necessary. [Procedure](SALES_CRM_CONTROLLED_FIRST_IMPORT.md).
