@@ -219,3 +219,12 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Cutover:** explicit existing identity path avoids accidental empty bootstrap from a new cwd. Reporting-disabled guarded startup needs identity5 only and never opens reporting1; reporting-enabled requires separately prepared7 with no seed/metadata refresh and refuses source-bound stores. Backend blocks financial routes and UI reports unavailability while authentication/account/directory work. Guarded configuration refuses provider/tenant/import activation.
 
 **Result / limits:** 546 Vitest, 82 Chromium, TypeScript/build passed on fictional stores. Technical GO for the limited tested procedure; real inspection/backup/migration/shutdown/cutover remain NO-GO pending genuine maintenance/process/protected-backup/recovery approval. Real data/private configuration/processes not inspected; no business references invented, company provisioned, binding activated, live reads/import/reporting, Management change, push, merge or deployment. [Implementation and runbook](SALES_CRM_MIGRATION_ISOLATION.md).
+
+
+## November 18, 2026 · Continuous Sales CRM execution and company handoff
+
+**Source:** user's master execution prompt and explicit checkpoint-A approval, followed by private reset/login confirmation. No approval for B–E is inferred. Codex implements on feature/sales-crm-live-operational from452c395 while preserving the running migration-isolation checkout.
+
+**Decision:** reuse TenantAuthorization provisioning/binding and existing password/CSRF through a narrow optional Settings adapter instead of an operator token bypass or another identity system. Controlled current-schema startup keeps old reporting unopened and providers/import/finance disabled. Private genuine verification/approval records are separate from client choices. Provisioning keeps stable identity/home/password, adds the approved membership and requires re-login before binding. No SQL changes.
+
+**Boundary:** A has real private migration/backup/login evidence, and genuine company-email profile verification exists. Those events do not authorize real B activation, financial storage/import or live capabilities. [Design and gates](SALES_CRM_CONTROLLED_COMPANY_SETUP.md).

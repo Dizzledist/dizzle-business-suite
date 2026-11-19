@@ -120,3 +120,12 @@ Prompt #17D authorizes synthetic remediation only. A new local identity-only CLI
 Guarded account startup must use an already migrated identity5. Reporting can stay disabled/unopened at1; financial routes remain unavailable. Provider/tenant/import activation is rejected in guarded configuration, live financial capabilities remain empty, and backend session/role/origin/CSRF enforcement is preserved. No employee code, password, account or membership is changed by migration/startup. Normal login/session activity requires the eventual maintenance/cutover authorization and is distinct from schema preservation.
 
 Real inspection, shutdown, backup, identity upgrade, controlled startup/authentication writes and rollback still need scoped authority and protected-storage evidence. Reporting upgrade is separate. Five company-email/provisioning/binding/financial-storage/import references remain undocumented/blocked; maintenance does not supply them. No actual identity or financial file was inspected or operated on in this task. [Current runbook](SALES_CRM_MIGRATION_ISOLATION.md).
+
+
+## November 18, 2026 · Real execution checkpoints and company adapter
+
+The master execution prompt explicitly permits safe local implementation and independently authorized operations at A–E. A was separately approved and completed; its actual private evidence is not committed. B–E remain separate. User-requested password recovery was handled through the existing sole-administrator workflow and the user confirmed login/account/directory.
+
+Company email evidence must name the same existing password administrator. The new default-off controlled Settings adapter requires that identity and strict genuine operator-approved B records for mutation. It delegates to the existing provisioning/binding methods; it cannot mint a privileged session, create another account, change the home organization, assign arbitrary roles, alter OAuth credentials or enable financial/import capabilities. Session invalidation and re-login remain mandatory.
+
+Company selection is a membership-checked context preference, never an authority. All ten live financial capabilities remain denied. Real provisioning/binding, fresh schema5 backup and preview restart require the specific B review; provider/import/storage and financial exposure still require C/D/E. [Adapter and review scope](SALES_CRM_CONTROLLED_COMPANY_SETUP.md).

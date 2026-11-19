@@ -11,6 +11,7 @@ import { RevenueReconciliation } from './Reconciliation';
 import { HistoricalReportingModes } from './HistoricalReportingModes';
 import {ImportPreflight} from './ImportPreflight';
 import { TenantBindingReview } from './TenantBindingReview';
+import { CompanySetup } from './CompanySetup';
 import { HistoricalEvidence } from './HistoricalEvidence';
 
 type Access =
@@ -120,7 +121,7 @@ function Workspace({ section, session, controls }: {
         <header className="sales-crm-header">
           <p className="eyebrow">LOCAL DEVELOPMENT</p>
           <h1>{dashboard ? 'Sales Dashboard' : section.label}</h1>
-          <p>Viewing as {displayName}. This local workspace uses synthetic data.</p>
+          <p>Viewing as {displayName}. {financialDisabled?'Financial reporting is currently unavailable.':'This local workspace uses synthetic data.'}</p>
           {controls}
         </header>
         {financialDisabled&&(dashboard||reports||reconciliation||evidence)&&<section className="sales-crm-notice" role="status">Financial reports are unavailable during account maintenance.</section>}
@@ -130,11 +131,12 @@ function Workspace({ section, session, controls }: {
           <section className="sales-crm-group" aria-label="Integrations">
             <h2>Integrations</h2>
             <div className="sales-crm-cards">
-              <DashboardCard title="Zoho Inventory" status={integrationStatus[integrations.zohoInventory]} detail="Invoice and purchase data are pending." />
+              <DashboardCard title="Zoho Inventory" status={access.workspace.companySetupEnabled?'Company access configuration':integrationStatus[integrations.zohoInventory]} detail={access.workspace.companySetupEnabled?'Manage the existing read-only authorization below.':'Invoice and purchase data are pending.'} />
               <DashboardCard title="ShipStation" status={integrationStatus[integrations.shipStation]} detail="Shipment data is pending." />
             </div>
           </section>
         )}
+        {settings&&access.workspace.companySetupEnabled&&session&&<CompanySetup session={session}/>}
         {settings && access.workspace.tenantAuthorizationEnabled && session && <TenantBindingReview session={session} />}
         {settings&&importReviewEnabled&&session&&<ImportPreflight session={session}/>}
         {users && session && <UserDirectory session={session} />}

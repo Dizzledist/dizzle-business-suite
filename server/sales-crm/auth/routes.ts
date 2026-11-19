@@ -1,3 +1,5 @@
+import {companySetupApi} from '../../../shared/company-setup';
+import {companySetupRoute,organizationContextCookie,type CompanySetupService} from './company-setup';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { passwordAuthApi, salesAuthApi, type SalesSessionView } from '../../../shared/sales-auth';
 import { reportingApi } from '../../../shared/reporting';
@@ -25,7 +27,7 @@ import { managementRoute,managementMethod,type ManagementContext } from '../repo
 export async function getAuthenticatedSalesCrm(
   req: IncomingMessage, res: ServerResponse, url: URL, identity: SalesIdentityStore | undefined,
   reporting: SyntheticReporting | undefined, origins: readonly string[],
-  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,
+  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,companySetup?:CompanySetupService,
 ) {
   if (!identity) throw new ApiError(503, 'Company sign-in is unavailable.');
   if (req.headers['x-demo-identity'] !== undefined) throw new ApiError(401, 'Company sign-in required.');
@@ -39,8 +41,13 @@ export async function getAuthenticatedSalesCrm(
     if (url.search || req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0 ||
         !hasSessionMutationProtection(req, token, origins)) throw new ApiError(403, 'Logout request could not be verified.');
     identity.logout(token);
-    res.setHeader('Set-Cookie', sessionCookie(null));
+    res.setHeader('Set-Cookie', companySetup?[sessionCookie(null),organizationContextCookie(null)]:sessionCookie(null));
     return { signedOut: true };
+  }
+
+  if(url.pathname===companySetupApi||url.pathname.startsWith(companySetupApi+'/')){
+    if(!passwordMode)throw new ApiError(403,'Company password sign-in required.');
+    return companySetupRoute(req,res,url,token,companySetup,origins);
   }
 
   if(reportingDisabled&&[reportingApi,methodsApi,evidenceApi,reconciliationApi,managementApi,operationalImportApi].some(path=>url.pathname===path||url.pathname.startsWith(path+'/')))
@@ -101,6 +108,7 @@ export async function getAuthenticatedSalesCrm(
     return {
       displayName: user.name,
       ...(reportingDisabled?{reportingDisabled:true}:{}),
+      ...(passwordMode&&companySetup?.canReview(token)?{companySetupEnabled:true}:{}),
       ...(passwordMode&&imports&&isOperationalImportPanelEnabled(process.env)&&imports.canReview(token)?{operationalImportEnabled:true}:{}),
       ...(passwordMode && isTenantAuthorizationEnabled(process.env) && identity.tenant.canReview(token) ? {tenantAuthorizationEnabled:true} : {}),
       ...(passwordMode && user.role === 'admin' && isHistoricalEvidenceEnabled(process.env) ? { historicalEvidenceEnabled: true } : {}),

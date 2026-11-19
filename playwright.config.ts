@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { isSalesAuthEnabled, isSalesPasswordEnabled } from './shared/sales-auth';
 import { localPorts } from './shared/local-ports';
 
+const companyFixtures = process.env.DIZZLE_E2E_COMPANY === 'true';
 const guardedFixtures = process.env.DIZZLE_E2E_GUARDED === 'true';
 const authFixtures = isSalesAuthEnabled(process.env) && !!process.env.DIZZLE_E2E_IDENTITY_DB;
 const passwordFixtures = isSalesPasswordEnabled(process.env) && process.env.DIZZLE_E2E_PASSWORD === 'true';
@@ -9,11 +10,11 @@ const { web, api } = localPorts(process.env);
 const webOrigin = 'http://127.0.0.1:' + web;
 export default defineConfig({
   testDir: './tests/browser', workers: 1, fullyParallel: false,
-  ...(guardedFixtures?{testMatch:['**/guarded-cutover.spec.ts','**/workflow.spec.ts']}:{testIgnore:['**/guarded-cutover.spec.ts']}),
+  ...(companyFixtures?{testMatch:['**/company-setup.spec.ts','**/workflow.spec.ts']}:guardedFixtures?{testMatch:['**/guarded-cutover.spec.ts','**/workflow.spec.ts']}:{testIgnore:['**/guarded-cutover.spec.ts','**/company-setup.spec.ts']}),
   use: { baseURL: webOrigin, trace: 'retain-on-failure' },
   webServer: [
     {
-      command: guardedFixtures ? 'node --import tsx tests/browser/guarded-server.ts' : passwordFixtures ? 'node --import tsx tests/browser/password-server.ts'
+      command: companyFixtures ? 'node --import tsx tests/browser/company-server.ts' : guardedFixtures ? 'node --import tsx tests/browser/guarded-server.ts' : passwordFixtures ? 'node --import tsx tests/browser/password-server.ts'
         : authFixtures ? 'node --import tsx tests/browser/auth-server.ts' : 'npm run dev:api',
       url: 'http://127.0.0.1:' + api + '/api/health', env: { NODE_ENV: 'test' },
       reuseExistingServer: false, timeout: 60_000,

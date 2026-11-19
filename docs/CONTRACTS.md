@@ -216,3 +216,12 @@ The existing SQLite helper gains optional existing-file/current-schema/expected-
 Guarded runtime requires explicit existing identity5 and, only when enabled, reporting7 paths; no schema migration or fixture refresh/seed. SALES_REPORTING_ENABLED=false skips reporting completely and adds optional reportingDisabled=true to authenticated SalesCrmWorkspace. React consumes this to show financial unavailability and avoid report fetches. Authenticated financial/report/PDF/evidence/Operational/import routes return 503; login, session, account and role-protected directory keep their existing contracts. No secret/path/schema fields enter the workspace.
 
 New variable names: SALES_DATABASE_STARTUP_MODE, SALES_IDENTITY_DATABASE_PATH, SALES_REPORTING_DATABASE_PATH, SALES_REPORTING_ENABLED, SALES_IDENTITY_MAINTENANCE_ENABLED, SALES_IDENTITY_MAINTENANCE_APPROVED_DIGEST, SALES_IDENTITY_MAINTENANCE_APPROVAL_REFERENCE. Legacy automatic demo startup remains supported. Actual configuration is not changed. [Procedure, compatibility and evidence](SALES_CRM_MIGRATION_ISOLATION.md).
+
+
+## November 18, 2026 · Controlled company setup handoff
+
+The continuous execution task adds the optional [company setup adapter](SALES_CRM_CONTROLLED_COMPANY_SETUP.md) around existing canonical provisioning/binding methods. Private verified-email and real checkpoint-B approval records are operator inputs, never inferred from UI selections or dummy labels. Existing password/session/CSRF and actor/tenant revision checks remain authoritative.
+
+Optional authenticated workspace companySetupEnabled exposes the Settings card only to the exact verified home administrator. New GET company metadata and POST prepare/provision/bind/select live under /api/sales-crm/auth/admin/company-setup. Strict shapes reject scope/role/approval overrides. Provisions only the same existing user's additional membership, revokes sessions, requires re-login, then binds the fixed existing read-only connector. No real operation is caused by enabling the adapter alone.
+
+New controlled startup requires explicit existing identity5 and reporting disabled; provider/import/live financial operations remain blocked. The extra organization cookie is untrusted context checked against active memberships, currently for company settings only; it does not authenticate or enable any financial view. Logout clears it. Default automatic/guarded modes and all SQL migrations are unchanged.

@@ -192,3 +192,15 @@ Q01-Q04 remain open: actual Zoho origin/organization/data-center mapping, paymen
 | Both builders | Review the local C1-C5 mapping and remaining permission/terms-dispute decisions. Reconcile the separate Assets proposal in PR #2 independently |
 
 Department dashboards, marketing studio/Assets, live integration, infrastructure, deployment and operational cutover remain future tasks. Replit remains operational; this demo does not replace any production writer.
+
+
+## Continuous live Sales CRM execution · November 18, 2026
+
+Codex is the scoped lead on feature/sales-crm-live-operational from452c395. The master execution prompt authorizes the remaining local integration work with separate mandatory A–E approval gates; it supersedes the earlier preparation-only boundary only within those gates. A was explicitly approved and executed: identity5, one preserved administrator/home, reporting1 unchanged, private verified backup, account-only3384/5384; the user confirmed login/account/directory. User-requested password recovery was completed privately. No credentials, references, session material or real data belong in source.
+
+Current scoped code task: expose the existing canonical organization provisioning/binding methods through the existing password-administrator/CSRF flow and a controlled current-schema account runtime. No real B action until explicit B approval; no provider/import/financial enablement. Preserve the running migration-isolation checkout. Proposed live company remains unprovisioned, binding unapproved, import/reporting disabled. Company email has genuine connected-profile verification; permission events remain separate.
+
+Synthetic tests precede runtime changes. No push, merge, deployment, Management changes or unapproved live requests.
+
+
+Company handoff preparation is now verified: 555 Vitest/28 files, 86 Chromium/ten modes, TypeScript/default build/local-feature bundle passed. Twenty changed files passed source/secret/artifact review; protected auth/Zoho/migration SQL untouched. The signed-in Settings handoff is ready for the exact B review. No real B activation or local preview replacement has occurred; current preview remains the approved A runtime.
