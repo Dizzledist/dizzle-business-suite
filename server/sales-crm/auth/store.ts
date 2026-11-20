@@ -435,6 +435,14 @@ export class SalesIdentityStore {
     return this.tenant.changeBinding(token, input);
   }
 
+  salesCrmEmployees(user:UserRow) {
+    return this.db.prepare(`SELECT id,name,role,team_id AS team FROM sales_users WHERE organization_id=? AND status='active'
+      AND (role IN ('admin','sales_manager','sales_rep')) AND
+      (?='admin' OR id=? OR (?='sales_manager' AND ? IS NOT NULL AND team_id=?)) ORDER BY name,id`)
+      .all(user.organization_id,user.role,user.id,user.role,user.team_id,user.team_id)
+      .map(row=>({id:String(row.id),name:String(row.name),role:String(row.role),team:row.team as string|null}));
+  }
+
   reportingScope(user: UserRow): ReportingScope {
     if (user.role === 'admin') return { organizationId: user.organization_id, credit: 'all' };
     const team = user.role === 'sales_manager' ? user.team_id : null;

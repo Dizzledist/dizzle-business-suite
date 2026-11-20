@@ -4,6 +4,7 @@ export const sections = [
   { path: salesCrmPath, label: 'Dashboard', icon: '▦' },
   { path: salesCrmPath + '/leads', label: 'Leads', icon: '◎' },
   { path: salesCrmPath + '/customers', label: 'Customers', icon: '◇' },
+  { path: salesCrmPath + '/invoices', label: 'Invoices', icon: '▤' },
   { path: salesCrmPath + '/pipeline', label: 'Pipeline', icon: '⇥' },
   { path: salesCrmPath + '/tasks', label: 'Tasks', icon: '✓' },
   { path: salesCrmPath + '/assistant', label: 'AI Assistant', icon: '✧' },

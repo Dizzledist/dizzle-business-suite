@@ -12,6 +12,9 @@ export function runtimeDatabases(env:Record<string,string|undefined>,cwd=process
  if(mode==='automatic'&&(env.SALES_IDENTITY_DATABASE_PATH||env.SALES_REPORTING_DATABASE_PATH))
   throw Error('Explicit database paths require guarded startup.');
  const reportingEnabled=env.SALES_REPORTING_ENABLED!=='false';
+ if(env.SALES_CRM_DEMO_MODE==='true'&&(mode!=='controlled'||reportingEnabled||
+  ['ZOHO_ENABLED','SALES_ZOHO_LIVE_IMPORT_ENABLED','SALES_OPERATIONAL_IMPORT_PANEL_ENABLED','SALES_TENANT_AUTHORIZATION_ENABLED'].some(key=>env[key]==='true')))
+  throw Error('Demo CRM requires controlled account mode with all live capabilities off.');
  const identityPath=env.SALES_IDENTITY_DATABASE_PATH??resolve(cwd,'.sales-auth-private','identity.sqlite');
  const reportingPath=env.SALES_REPORTING_DATABASE_PATH??resolve(cwd,'.sales-reporting-demo','invoices.sqlite');
  if(env.SALES_COMPANY_SETUP_ENABLED==='true'&&mode!=='controlled')throw Error('Company setup requires controlled startup.');

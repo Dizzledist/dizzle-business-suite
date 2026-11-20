@@ -8,3 +8,4 @@ playwright-report/
 *.log
 /.sales-reporting-demo/
 /.sales-auth-private/
+.sales-crm-demo/

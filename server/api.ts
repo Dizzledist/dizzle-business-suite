@@ -1,3 +1,4 @@
+import type {DemoCrm} from './sales-crm/crm-demo';
 import type {CompanySetupService} from './sales-crm/auth/company-setup';
 import { createServer, type ServerResponse } from 'node:http';
 import { z } from 'zod';
@@ -31,7 +32,7 @@ function send(res: ServerResponse, status: number, data: unknown) {
 }
 export function createApi(
   workflow = new Workflow(), zoho?: ZohoManagement, reporting?: SyntheticReporting, salesIdentity?: SalesIdentityStore,
-  options: { passwords?: PasswordAuth; ports?: LocalPorts; management?:ManagementContext; imports?:OperationalImportService;reportingDisabled?:boolean;companySetup?:CompanySetupService } = {},
+  options: { passwords?: PasswordAuth; ports?: LocalPorts; management?:ManagementContext; imports?:OperationalImportService;reportingDisabled?:boolean;companySetup?:CompanySetupService;demoCrm?:DemoCrm } = {},
 ) {
   const { web, api } = options.ports ?? localPorts(process.env);
   const origins = ['http://127.0.0.1:' + web, 'http://localhost:' + web, 'http://127.0.0.1:' + api];
@@ -59,7 +60,7 @@ export function createApi(
         if (!salesCrmEnabled) throw new ApiError(404, 'Route not found.');
         if (salesAuthEnabled) {
           if (isPublicPasswordPath(path)) return send(res, 200, await handlePublicPassword(req, res, url, passwords, origins));
-          const result = await getAuthenticatedSalesCrm(req, res, url, salesIdentity, reporting, origins, passwordMode, passwords, options.management, options.imports,options.reportingDisabled,options.companySetup);
+          const result = await getAuthenticatedSalesCrm(req, res, url, salesIdentity, reporting, origins, passwordMode, passwords, options.management, options.imports,options.reportingDisabled,options.companySetup,options.demoCrm);
           if (Buffer.isBuffer(result)) {
             await sendInvoicePdf(res, new Response(new Uint8Array(result), {
               headers: { 'Content-Type': 'application/pdf' },

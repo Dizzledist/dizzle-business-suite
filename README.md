@@ -36,3 +36,7 @@ Checks run TypeScript, HTTP integration tests, the client build and Chromium bro
 - [Invoice-to-warehouse acceptance scenarios](docs/ACCEPTANCE.md)
 
 R01-R03 and A26-A30 are jointly approved as recorded in DECISIONS. Both builders review changes to shared contracts and remaining technical proposals; local fixture behavior does not verify Zoho capabilities.
+
+## Usable Sales CRM demo
+
+The integrated local CRM now includes persistent customers/notes/follow-ups, leads/pipeline, tasks, sample Operational invoices and dashboard activity. Use the existing password account and explicit controlled demo configuration; live Zoho and financial access remain disabled. [Run configuration and verified workflows](docs/SALES_CRM_USABILITY.md).

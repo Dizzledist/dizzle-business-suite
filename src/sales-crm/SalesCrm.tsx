@@ -12,6 +12,7 @@ import { HistoricalReportingModes } from './HistoricalReportingModes';
 import {ImportPreflight} from './ImportPreflight';
 import { TenantBindingReview } from './TenantBindingReview';
 import { CompanySetup } from './CompanySetup';
+import { DemoWorkspace } from './DemoWorkspace';
 import { HistoricalEvidence } from './HistoricalEvidence';
 
 type Access =
@@ -83,6 +84,7 @@ function Workspace({ section, session, controls }: {
     </main>
   );
   const { displayName, integrations } = access.workspace;
+  const demoEnabled=access.workspace.demoWorkspaceEnabled===true;
   const financialDisabled=access.workspace.reportingDisabled===true;
   const dashboard = section.path === salesCrmPath;
   const settings = section.path === salesCrmPath + '/settings';
@@ -96,15 +98,16 @@ function Workspace({ section, session, controls }: {
   const tenantReviewEnabled = !!access.workspace.tenantAuthorizationEnabled && !!session?.email;
   const standardNavigation = !session ? sections : session.role === 'admin' ? [...sections, userSection]
     : sections.filter(item => item.path !== salesCrmPath + '/settings' || tenantReviewEnabled || importReviewEnabled);
-  const navigation = session?.email ? [...standardNavigation, accountSection,
+  const baseNavigation = session?.email ? [...standardNavigation, accountSection,
     ...(session.role === 'admin' ? [reconciliationSection, ...(historicalEnabled ? [evidenceSection] : [])] : [])] : standardNavigation;
+  const navigation=demoEnabled?baseNavigation.filter(item=>!['/sales/assistant','/sales/field-sales','/sales/reconciliation','/sales/evidence'].includes(item.path)):baseNavigation.filter(item=>item.path!=='/sales/invoices');
   if (evidence && (!historicalEnabled || !session?.email)) return <Notice heading="Historical evidence unavailable" />;
   if (reconciliation && (!session?.email || session.role !== 'admin')) return <Notice heading="Administrator access required" />;
   if (account && !session?.email) return <Notice heading="Account settings unavailable" />;
   if (session && session.role !== 'admin' && (users || (settings && !tenantReviewEnabled && !importReviewEnabled))) return <Notice heading="Administrator access required" />;
 
   return (
-    <div className="sales-crm-shell">
+    <div className={'sales-crm-shell'+(demoEnabled?' crm-demo-shell':'')}>
       <aside className="sales-crm-sidebar">
         <a className="brand" href="/" aria-label="Dizzle home"><span className="brand-mark">d.</span> DIZZLE</a>
         <p className="eyebrow">SALES CRM</p>
@@ -121,12 +124,13 @@ function Workspace({ section, session, controls }: {
         <header className="sales-crm-header">
           <p className="eyebrow">LOCAL DEVELOPMENT</p>
           <h1>{dashboard ? 'Sales Dashboard' : section.label}</h1>
-          <p>Viewing as {displayName}. {financialDisabled?'Financial reporting is currently unavailable.':'This local workspace uses synthetic data.'}</p>
+          <p>Viewing as {displayName}. {demoEnabled?'Demo workspace · Sample data, not actual Dizzle revenue.':financialDisabled?'Financial reporting is currently unavailable.':'This local workspace uses synthetic data.'}</p>
           {controls}
         </header>
-        {financialDisabled&&(dashboard||reports||reconciliation||evidence)&&<section className="sales-crm-notice" role="status">Financial reports are unavailable during account maintenance.</section>}
-        {!financialDisabled&&(dashboard && historicalEnabled ? <HistoricalReportingModes /> : (dashboard || reports) && <SalesReporting dashboard={dashboard} />)}
-        {dashboard&&!financialDisabled && <Dashboard />}
+        {!demoEnabled&&financialDisabled&&(dashboard||reports||reconciliation||evidence)&&<section className="sales-crm-notice" role="status">Financial reports are unavailable during account maintenance.</section>}
+        {!demoEnabled&&!financialDisabled&&(dashboard && historicalEnabled ? <HistoricalReportingModes /> : (dashboard || reports) && <SalesReporting dashboard={dashboard} />)}
+        {!demoEnabled&&dashboard&&!financialDisabled && <Dashboard />}
+        {demoEnabled&&session&&(dashboard||['leads','customers','pipeline','tasks','invoices','reports'].some(p=>section.path==='/sales/'+p))&&<DemoWorkspace section={section.path.replace(/^\/sales\/?/,'')} session={session}/>}
         {settings && (
           <section className="sales-crm-group" aria-label="Integrations">
             <h2>Integrations</h2>
@@ -143,7 +147,7 @@ function Workspace({ section, session, controls }: {
         {account && session && <AccountPassword session={session} />}
         {reconciliation&&!financialDisabled && <RevenueReconciliation />}
         {evidence&&!financialDisabled && session && <HistoricalEvidence session={session} />}
-        {!dashboard && !reports && !users && !account && !reconciliation && !evidence && (
+        {!demoEnabled && !dashboard && !reports && !users && !account && !reconciliation && !evidence && (
           <section className="panel sales-crm-card">
             <h2>Development placeholder</h2>
             <p>{section.label} functionality is planned for a future phase.</p>

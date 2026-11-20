@@ -235,3 +235,9 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Source:** master execution checkpoint C requires one maximum execution chunk, separately from its40/10/2 request/detail/refresh budgets. Actual B approval/re-login/binding completed; C is pending.
 
 **Decision:** reuse existing import events for a transactional cumulative chunk-start count, not just the prior per-invocation limit. A failed/interrupted chunk consumes C. Add a narrow private-envelope startup check around the existing plan/policy; keep all finance flags off and remove alternate provider management exposure on this controlled backend. Existing automatic/guarded/default import behavior and SQL are preserved. Pending approval-request IDs identify reviewable proposals and confer no authority. Separate explicit financial-storage protection/backup acceptance remains necessary. [Procedure](SALES_CRM_CONTROLLED_FIRST_IMPORT.md).
+
+## November19,2026 · working demo over further live preparation
+
+**Source:** user's Prompt1 of2 explicitly requests an immediately usable local Sales CRM with persistent clearly labeled synthetic data, preserving current implementation and deferring live activation. Work continues from actual latest4b60208; no reset to older checkpoints and no unrelated merges.
+
+**Decision:** extend the existing development SQLite/reporting layer and session routes with the missing MVP contact/lead/note/follow-up records; reuse one task model, existing date/line/PDF UI and Management eligibility/status/cost/profit helpers. Demo is fixed to the authorized home demo organization, separate from company live bindings and protected reporting1. It needs no new auth, connector, financial engine or migration tool. The original live/storage approval workflow stays pending and is not a prerequisite for labeled sample usability.

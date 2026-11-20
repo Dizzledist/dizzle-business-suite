@@ -75,11 +75,18 @@ if(salesIdentity&&passwords&&isOperationalImportPanelEnabled(process.env)){
  imports=new OperationalImportService({identity:salesIdentity,policy,plan,connection:zoho?.connection,
   preview:reporting?()=>demoImportScenario(reporting!):undefined,configurationError,executionControl:databases.controlledImport});
 }
+let demoCrm:import('./sales-crm/crm-demo').DemoCrm|undefined;
+if(process.env.SALES_CRM_DEMO_MODE==='true'){
+ if(!salesIdentity||!passwords||databases.mode!=='controlled'||databases.reportingEnabled||zoho||imports)
+  throw Error('Demo CRM requires existing password identity, controlled account mode and no provider/import capability.');
+ const {openDemoCrm}=await import('./sales-crm/crm-demo');demoCrm=await openDemoCrm(salesIdentity,process.env.SALES_CRM_DEMO_ROOT??process.cwd());
+}
 const companySetup=salesIdentity&&passwords?loadCompanySetup(process.env,databases.identityPath,salesIdentity):undefined;
 // Controlled import exposes the connection only through its budgeted source; OAuth/sample management stays on the existing separate backend.
-const server = createApi(undefined, databases.controlledImport?undefined:zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled,companySetup });
+const server = createApi(undefined, databases.controlledImport?undefined:zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled,companySetup,demoCrm });
 server.once('close', () => {
   imports?.close();
+  demoCrm?.db.close();
   reporting?.db.close();
   salesIdentity?.close();
 });

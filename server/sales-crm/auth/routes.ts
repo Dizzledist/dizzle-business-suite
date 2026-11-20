@@ -1,3 +1,6 @@
+import {crmDemoApi} from '../../../shared/crm-demo';
+import {demoCrmRoute} from '../crm-demo-routes';
+import type {DemoCrm} from '../crm-demo';
 import {companySetupApi} from '../../../shared/company-setup';
 import {companySetupRoute,organizationContextCookie,type CompanySetupService} from './company-setup';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -27,7 +30,7 @@ import { managementRoute,managementMethod,type ManagementContext } from '../repo
 export async function getAuthenticatedSalesCrm(
   req: IncomingMessage, res: ServerResponse, url: URL, identity: SalesIdentityStore | undefined,
   reporting: SyntheticReporting | undefined, origins: readonly string[],
-  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,companySetup?:CompanySetupService,
+  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,companySetup?:CompanySetupService,demoCrm?:DemoCrm,
 ) {
   if (!identity) throw new ApiError(503, 'Company sign-in is unavailable.');
   if (req.headers['x-demo-identity'] !== undefined) throw new ApiError(401, 'Company sign-in required.');
@@ -45,6 +48,10 @@ export async function getAuthenticatedSalesCrm(
     return { signedOut: true };
   }
 
+  if(url.pathname===crmDemoApi||url.pathname.startsWith(crmDemoApi+'/')){
+    if(!passwordMode)throw new ApiError(403,'Company password sign-in required.');
+    return demoCrmRoute(req,url,user,token,demoCrm,origins,identity);
+  }
   if(url.pathname===companySetupApi||url.pathname.startsWith(companySetupApi+'/')){
     if(!passwordMode)throw new ApiError(403,'Company password sign-in required.');
     return companySetupRoute(req,res,url,token,companySetup,origins);
@@ -110,6 +117,7 @@ export async function getAuthenticatedSalesCrm(
     return {
       displayName: user.name,
       ...(reportingDisabled?{reportingDisabled:true}:{}),
+      ...(demoCrm?.canAccess(user)?{demoWorkspaceEnabled:true}:{}),
       ...(passwordMode&&companySetup?.canReview(token)?{companySetupEnabled:true}:{}),
       ...(passwordMode&&imports&&isOperationalImportPanelEnabled(process.env)&&imports.canReview(token)?{operationalImportEnabled:true}:{}),
       ...(passwordMode && isTenantAuthorizationEnabled(process.env) && identity.tenant.canReview(token) ? {tenantAuthorizationEnabled:true} : {}),

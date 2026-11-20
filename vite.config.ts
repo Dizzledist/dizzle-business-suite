@@ -19,7 +19,7 @@ export default defineConfig(({ command }) => ({
       // Keep Vite's default exclusions when adding the private reporting directory.
       deny: [
         '.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
-        '**/.sales-reporting-demo/**', '**/.sales-auth-private/**',
+        '**/.sales-reporting-demo/**', '**/.sales-auth-private/**', '**/.sales-crm-demo/**',
       ],
     },
   },

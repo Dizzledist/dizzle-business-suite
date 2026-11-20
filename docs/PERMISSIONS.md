@@ -134,3 +134,9 @@ Company selection is a membership-checked context preference, never an authority
 ## November 18, 2026 · C remains a separate authority
 
 Actual approved B membership/binding and re-login do not authorize financial storage/import. Controlled import requires a genuine private C decision and the existing active named password administrator/plan/binding guards. Pending request IDs grant nothing. Startup rejects absent/changed/expired/widened approval; a persistent cumulative chunk allowance prevents repeated clicks or restarts from extending C. Provider attempts remain individually charged/guarded. Failed chunks cannot be retried without separately reviewed authority. Account/company mode remains compatible and all10 live financial capabilities stay denied. D/E are not implied. [Operator/security boundary](SALES_CRM_CONTROLLED_FIRST_IMPORT.md).
+
+## November19,2026 · usable demo access
+
+The new optional CRM module grants only labeled synthetic/demo-o1 access through existing password sessions. It creates no real accounts or mappings. Active employee choices and mutation ownership use the existing identity store; admin organization-wide, manager own team and rep self. Leads outside scope are hidden; shared customers do not widen invoice/history/detail/PDF scope, which reuses reportingScope. Notes have author/team/admin edit checks and conflict detection; follow-ups are scoped and completion idempotent. Delayed mutations recheck session/role after body read, so revocation cannot retain stale authority.
+
+All ten live financial capabilities remain disabled; provider/import flags are refused in demo startup. New sample data is Git-ignored and browser-denied. Actual administrator sign-in/account/directory and private user-requested reset were verified; no code/password/token is in source. [Scope](SALES_CRM_USABILITY.md).

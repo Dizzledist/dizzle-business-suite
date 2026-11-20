@@ -205,7 +205,7 @@ function Performance({ data, filter, onFilter, selection }: {
 
 const invoiceTabs = ['Line Items', 'Invoice PDF', 'Activity', 'Payments'] as const;
 
-function InvoicePdf({ path }: { path: string }) {
+export function InvoicePdf({ path }: { path: string }) {
   const [document, setDocument] = useState<string>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);

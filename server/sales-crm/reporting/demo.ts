@@ -15,13 +15,14 @@ export async function createSyntheticReporting({
   coverageStart = '2026-10-01',
   now = Date.now,
   mode = 'demo' as 'demo'|'existing',
+  preservePeople=false,
 } = {}) {
   const calendar = reportingCalendar(timeZone);
   const coverageFrom = calendar.startOfDay(coverageStart);
   if (mode==='demo'&&path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = openReportingDatabase(path,mode==='existing'?{mode:'current'}:{});
   try {
-    if(mode==='existing')return {db,calendar,now,coverageStart,coverageFrom};
+    if(mode==='existing')return {db,calendar,now,coverageStart,coverageFrom,sampleInvoices:[] as ZohoInvoice[]};
     const start = now();
     const dates = calendar.resolve({ preset: 'mtd' }, start);
     const today = calendar.resolve({ preset: 'today' }, start).selected;
@@ -66,8 +67,8 @@ export async function createSyntheticReporting({
     put('1010', '1', '395.50', '395.50', '0.00', dates.selected.from, 'sent');
 
     transaction(db, () => {
-      saveSalesperson(db, demoOrganization, '1', 'rep-a', 'Rep A');
-      saveSalesperson(db, demoOrganization, '2', 'rep-b', 'Rep B');
+      if(!preservePeople||!db.prepare('SELECT 1 FROM reporting_salespeople WHERE organization_id=? AND source_salesperson_id=?').get(demoOrganization,'1'))saveSalesperson(db, demoOrganization, '1', 'rep-a', 'Rep A');
+      if(!preservePeople||!db.prepare('SELECT 1 FROM reporting_salespeople WHERE organization_id=? AND source_salesperson_id=?').get(demoOrganization,'2'))saveSalesperson(db, demoOrganization, '2', 'rep-b', 'Rep B');
     });
     const sync = new ReportingSync(db, {
       organizationId: demoOrganization,
@@ -87,11 +88,11 @@ export async function createSyntheticReporting({
     if ((!checkpoint?.initial_done || checkpoint.queued) && await sync.run('initial') !== 'complete') {
       throw new Error('Synthetic sync did not finish.');
     }
-    return { db, calendar, now, coverageStart, coverageFrom };
+    return { db, calendar, now, coverageStart, coverageFrom,sampleInvoices:[...invoices.values()] };
   } catch (error) {
     db.close();
     throw error;
   }
 }
 
-export type SyntheticReporting = Awaited<ReturnType<typeof createSyntheticReporting>>;
+export type SyntheticReporting = Omit<Awaited<ReturnType<typeof createSyntheticReporting>>,'sampleInvoices'> & {sampleInvoices?:readonly ZohoInvoice[]};
