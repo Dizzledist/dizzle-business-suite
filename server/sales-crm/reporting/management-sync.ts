@@ -56,7 +56,7 @@ export class ManagementInvoiceSync{
  private core:ReportingSync;
  private running=false;
  private executionRevision=0;
- private page:{summaries:OperationalSummary[];lastDate:string|null;skipped:number}|undefined;
+ private page:{summaries:OperationalSummary[];lastDate:string|null;skipped:number;sourceCount:number}|undefined;
  private pending=new Map<string,Pending>();
  constructor(private identity:SalesIdentityStore,private credentials:unknown,private store:SyntheticFinancialStore,
   private source:ManagementReader,private now:()=>number=Date.now){
@@ -66,6 +66,8 @@ export class ManagementInvoiceSync{
   this.core=new ReportingSync(store.db,{organizationId:store.source.tenantId,
    listInvoicePage:(page,perPage)=>this.discover(page,perPage!),getInvoice:async()=>{throw new ZohoReadError('rejected');}},now,new Map(),{
    guard:()=>this.guard(),resolve:id=>this.resolve(id),apply:(invoice,id,at)=>this.apply(invoice,id,at),
+   // The reader already rejects genuinely empty provider pages with hasMore=true.
+   filteredPageVerified:()=>this.source.kind==='live'&&this.source.scanAllPages===true&&!!this.page&&this.page.sourceCount>0&&this.page.summaries.length===0,
    discovered:()=>this.saveDiscovery(),enqueued:ids=>{
     for(const id of ids)store.db.prepare(`INSERT INTO reporting_operational_discovery VALUES(?,?,NULL,1)
      ON CONFLICT(tenant_id,invoice_id) DO UPDATE SET force_detail=1`).run(store.source.tenantId,id);
@@ -112,7 +114,7 @@ export class ManagementInvoiceSync{
    }else if(summary.date&&/^\d{4}-\d{2}-\d{2}$/.test(summary.date)&&summary.date<'2026-10-01'){cutoff=true;break;}
    selected.push(summary);
   }
-  this.page={summaries:selected,lastDate:lastDate??null,skipped};
+  this.page={summaries:selected,lastDate:lastDate??null,skipped,sourceCount:result.summaries.length};
   return {invoiceIds:selected.map(i=>i.invoice_id),hasMore:!cutoff&&result.hasMore};
  }
  private saveDiscovery(){

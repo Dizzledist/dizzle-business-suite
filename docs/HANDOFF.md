@@ -352,3 +352,10 @@ Next safe shared foundation step:
 - **Checks** · Targeted controlled-import checks: 13 passed. Full regression/build/browser results and the final local checkpoint are appended after completion; an initial parallel full run encountered one existing subprocess timeout, with no test/timeout change.
 
 - **Final continuation checks** · TypeScript/build passed; 575 Vitest across 30 files passed with two workers; the isolated migration file passed 27 checks. The initial high-concurrency run had one unchanged 25-second subprocess timeout. Chromium passed 16 checks across usability/initial-import/history modes. Thirteen changed files and 101 relative links passed private-value/artifact/protected-source/whitespace review. Actual administrator/demo browser access was reverified; no additional live request followed C.
+
+
+## Session 2026-11-19 / Codex: historical pagination blocker correction
+
+The approved bounded continuation exposed a valid provider page containing only filtered-out records; the queue incorrectly treated the adapter's empty ID selection as an empty upstream response. Added a trusted positive-source-count proof to the existing adapter/queue handoff. No early cutoff, older detail request, source-data relaxation, new endpoint, migration or permission change. Two fictional regressions cover continuing through a filtered page, retaining later in-range data/ordering warnings, and rejecting genuinely empty upstream pages with hasMore. The actual request plan/counters and expiry remain unchanged. No private response payload or provider/customer values are logged.
+
+- **Correction checks** · 577 Vitest/30 files, TypeScript/build and 16 Chromium checks passed. The fix changes only the verified filtered-page handoff; the exact approved plan digest, physical budgets, source cutoff, authorization and incomplete-coverage rules are unchanged. No private payload was copied into tests or source.

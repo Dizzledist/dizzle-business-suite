@@ -225,3 +225,26 @@ it('clears absent-source warnings when a previously missing unchanged invoice is
  f.data.invoices.set('1001',original);await f.run('rescan');
  expect(f.read(db=>db.prepare("SELECT 1 FROM reporting_operational_exceptions WHERE invoice_id='1001' AND category='source-not-observed'").get())).toBeUndefined();
 });
+
+describe('Verified filtered discovery pages',()=>{
+ it('advances over a nonempty out-of-range page and retains later eligible invoices without reading older details',async()=>{
+  const f=await setup({plan:{expectedEligibleInvoices:null,populationEvidenceReference:null}});
+  const eligible=f.data.invoices.get('1001')!,old={...eligible,invoice_id:'9991',date:'2026-09-30'};
+  f.data.setFailure(url=>url.pathname.endsWith('/invoices')?Response.json({code:0,
+   invoices:Number(url.searchParams.get('page'))===1?[old]:[eligible],
+   page_context:{page:Number(url.searchParams.get('page')),has_more_page:Number(url.searchParams.get('page'))===1}}):undefined);
+  expect(await f.run()).toMatchObject({outcome:'complete'});
+  expect(f.read(db=>db.prepare('SELECT initial_done,next_page FROM reporting_sync_state').get())).toMatchObject({initial_done:1,next_page:3});
+  const rows=f.read(db=>db.prepare('SELECT invoice_id FROM reporting_operational_invoices').all());
+  expect(rows.map(row=>row.invoice_id)).toEqual(['1001']);
+  expect(f.calls.some(req=>new URL(req.url).pathname.endsWith('/invoices/9991'))).toBe(false);
+  expect(f.read(db=>db.prepare('SELECT coverage FROM reporting_import_runs').get()!.coverage)).toBe('source-order-unverified');
+ });
+ it('continues rejecting a genuinely empty upstream page that claims more data',async()=>{
+  const f=await setup();f.data.setFailure(url=>url.pathname.endsWith('/invoices')?Response.json({code:0,invoices:[],
+   page_context:{page:Number(url.searchParams.get('page')),has_more_page:true}}):undefined);
+  expect(await f.run()).toMatchObject({outcome:'failed'});
+  expect(f.read(db=>db.prepare('SELECT next_page,last_error FROM reporting_sync_state').get())).toMatchObject({next_page:1,last_error:'invalid-response'});
+  expect(f.read(db=>db.prepare('SELECT COUNT(*) AS n FROM reporting_operational_invoices').get()!.n)).toBe(0);
+ });
+});

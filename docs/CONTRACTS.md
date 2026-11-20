@@ -241,3 +241,8 @@ Authenticated /api/sales-crm/demo exposes trusted home metadata, date/status/sea
 ## November 19, 2026 · bounded historical continuation
 
 The existing controlled-import envelope now distinguishes unchanged C from separately approved D. D requires its own exact current plan plus matching private initial validation and a hash-verified consistent backup. It reuses the existing import engine, queue and cumulative audit, with no SQL migration or provider endpoint expansion. Optional ImportReadiness.executionBatchLimit is bounded by both the invocation plan and remaining cumulative chunks; the Settings control calls the existing authenticated/CSRF execute-history route. Financial routes and all ten live capabilities remain disabled. [Exact runtime contract](SALES_CRM_LIVE_ACTIVATION.md).
+
+
+## November 19, 2026 · filtered discovery handoff correction
+
+ReportingSyncHooks.filteredPageVerified is an internal trusted-adapter proof, default absent. Management supplies it only for an approved live all-page source whose validated upstream page was nonempty and became empty after range filtering. The queue can advance that page without enqueuing or fetching out-of-range details. Genuine empty upstream pages claiming more data remain rejected by the reader and default queue behavior. Pagination budgets, cutoff, independent coverage evidence, snapshots and authorization are unchanged.

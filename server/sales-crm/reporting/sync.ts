@@ -19,6 +19,7 @@ export interface ReportingSyncHooks {
  resolve?:(invoiceId:string)=>Promise<import('../zoho/invoice').ZohoInvoice|null>;
  apply?:(invoice:import('../zoho/invoice').ZohoInvoice|null,invoiceId:string,at:number)=>void;
  discovered?:()=>void;
+ filteredPageVerified?:()=>boolean;
  enqueued?:(invoiceIds:readonly string[])=>void;
 }
 
@@ -89,7 +90,7 @@ export class ReportingSync {
         const result = await this.reader.listInvoicePage(checkpoint.next_page, pageSize);
         listed++;
         if (result.invoiceIds.length > pageSize || result.invoiceIds.some(id => !validId.test(id)) ||
-            (result.hasMore && !result.invoiceIds.length)) throw new ZohoReadError('invalid-response');
+            (result.hasMore && !result.invoiceIds.length && !this.hooks.filteredPageVerified?.())) throw new ZohoReadError('invalid-response');
         this.locked(lease, () => {
           this.hooks.discovered?.();
           const queue = this.db.prepare('INSERT OR IGNORE INTO reporting_sync_queue (organization_id, invoice_id) VALUES (?, ?)');
