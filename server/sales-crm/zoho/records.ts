@@ -28,7 +28,17 @@ const item = z.object({
 
 export const contactPage = z.object({ contacts: z.array(contact).max(200), page_context: pageContext });
 export const itemPage = z.object({ items: z.array(item).max(200), page_context: pageContext });
-export const contactDetail = z.object({ contact });
+// Optional profile fields documented by Zoho Inventory GET /contacts/{contact_id}.
+// Only selected CRM fields are retained; unrelated provider fields remain stripped.
+const person=z.object({contact_person_id:optionalId,first_name:optionalText,last_name:optionalText,email:optionalText,phone:optionalText,mobile:optionalText,is_primary_contact:z.boolean().nullish()});
+export const contactDetail = z.object({ contact:contact.extend({
+ primary_contact_id:optionalId.optional(),salesperson_id:optionalId.optional(),
+ email:optionalText.optional(),phone:optionalText.optional(),mobile:optionalText.optional(),
+ contact_persons:z.array(person).max(500).nullish(),
+ billing_address:z.object({address:optionalText,street2:optionalText,city:optionalText,state:optionalText,
+  zip:z.union([z.string(),z.number().transform(String)]).nullish(),country:optionalText}).nullish(),
+}) });
+export type ZohoCustomerProfile=z.infer<typeof contactDetail>['contact'];
 export const itemDetail = z.object({ item });
 export const invoicePayments = z.object({
   payments: z.array(z.object({

@@ -7,6 +7,9 @@ const ref=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/);
 const tenant=z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,79}$/)
  .refine(value=>!/^(?:demo|test|sample|fixture)(?:[-_]|$)/i.test(value));
 const privatePath=z.string().refine(isAbsolute,'An absolute private path is required.').transform(value=>resolve(value));
+const sourceId=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/);
+export const financialSourceSchema=z.object({tenantId:sourceId,organizationId:z.literal('821729823'),connectionReference:ref,kind:z.enum(['synthetic','live'])})
+ .strict().refine(source=>source.tenantId!==source.organizationId,'Internal and external organization IDs must differ.');
 export const importPlanSchema=z.object({
  version:z.literal(1),tenantId:tenant,organizationId:z.literal('821729823'),connectionReference:ref,
  bindingRevision:z.number().int().positive(),operatorId:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/),

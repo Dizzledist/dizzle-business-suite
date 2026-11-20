@@ -36,7 +36,7 @@ const contextCookie='__Host-dizzle_sales_organization';
 export function organizationContextCookie(id:string|null){
  return contextCookie+'='+(id??'')+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+(id?28800:0);
 }
-function requestedOrganization(req:IncomingMessage){
+export function requestedOrganization(req:IncomingMessage){
  const cookies=(req.headers.cookie??'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(contextCookie+'='));
  if(cookies.length>1)throw new ApiError(400,'Invalid organization selection.');
  return cookies[0]?.slice(contextCookie.length+1)||undefined;

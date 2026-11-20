@@ -7,6 +7,7 @@ export interface SalesCrmWorkspace {
   displayName: string;
   reportingDisabled?:boolean;
   demoWorkspaceEnabled?:boolean;
+  companySwitchingEnabled?:boolean;selectedOrganization?:string|null;liveWorkspaceEnabled?:boolean;liveWorkspaceBlocked?:boolean;liveAccessExpiresAt?:string;
   companySetupEnabled?:boolean;
   historicalEvidenceEnabled?: boolean;
   tenantAuthorizationEnabled?: boolean;

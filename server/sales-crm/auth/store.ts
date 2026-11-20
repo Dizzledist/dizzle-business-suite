@@ -66,7 +66,7 @@ type PasswordAction = { id: string; organization_id: string; purpose: PasswordPu
 
 export function openSalesIdentity(
   path = resolve('.sales-auth-private', 'identity.sqlite'), now = Date.now, policy?: ZohoBindingPolicy, capabilities: readonly FinancialCapability[] = [],
-  options:Pick<DatabaseOpenOptions,'mode'>={},
+  options:Pick<DatabaseOpenOptions,'mode'>&{liveCrmPolicy?:import('./live-crm').LiveCrmPolicy}={},
 ) {
   const validated = policy ? loadZohoBindingPolicy({
     SALES_ZOHO_TENANT_ID: policy.tenantId, SALES_ZOHO_APPROVAL_REFERENCE: policy.approvalReference,
@@ -83,15 +83,15 @@ export function openSalesIdentity(
   const db = openSqliteDatabase(path,identityMigrations,options.mode==='current'?{
     mode:'current',mustExist:true,before:assertIdentitySchema,
   }:{});
-  return new SalesIdentityStore(db, now, validated, capabilities);
+  return new SalesIdentityStore(db, now, validated, capabilities,options.liveCrmPolicy);
 }
 
 export class SalesIdentityStore {
   readonly tenant: TenantAuthorization;
   constructor(
     private readonly db: DatabaseSync, private readonly now: () => number, private readonly bindingPolicy?: ZohoBindingPolicy,
-    capabilities: readonly FinancialCapability[] = [],
-  ) { this.tenant = new TenantAuthorization(db, token => this.resolveSession(token), bindingPolicy, now, capabilities,token=>this.resolveSession(token,false)); }
+    capabilities: readonly FinancialCapability[] = [],liveCrmPolicy?:import('./live-crm').LiveCrmPolicy,
+  ) { this.tenant = new TenantAuthorization(db, token => this.resolveSession(token), bindingPolicy, now, capabilities,token=>this.resolveSession(token,false),liveCrmPolicy); }
 
   close() { this.db.close(); }
 

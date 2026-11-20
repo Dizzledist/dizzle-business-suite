@@ -2,7 +2,7 @@ import {requestSales} from './access';
 import {useEffect,useState} from 'react';
 import type {SalesSessionView} from '../../shared/sales-auth';
 import {companySetupApi,type CompanySetupView} from '../../shared/company-setup';
-export function CompanySetup({session}:{session:SalesSessionView}){
+export function CompanySetup({session,live=false}:{session:SalesSessionView;live?:boolean}){
  const [data,setData]=useState<CompanySetupView|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function load(){
   const result=await requestSales(companySetupApi);
@@ -18,7 +18,7 @@ export function CompanySetup({session}:{session:SalesSessionView}){
  return <section className="panel sales-crm-card" aria-label="Company access">
   <h2>Dizzle Distribution</h2>
   <p>Zoho Inventory organization 821729823 · Read-only access.</p>
-  <p>Live invoice import and financial reports remain disabled.</p>
+  <p>{live?'Approved Operational Sales snapshots are available in the company workspace. Invoice imports remain disabled.':'Live invoice import and financial reports remain disabled.'}</p>
   {error&&<p role="alert">{error}</p>}
   {!data&&!error&&<p role="status">Loading company access…</p>}
   {data&&<>
@@ -27,7 +27,7 @@ export function CompanySetup({session}:{session:SalesSessionView}){
    {data.phase==='ready-to-provision'&&<button disabled={busy} onClick={()=>void run(async()=>{
     const prepared=await post('/prepare',{});await post('/provision',{digest:prepared.digest});window.location.assign('/sales');
    })}>Activate company membership</button>}
-   {data.memberActive&&<>
+   {data.memberActive&&!live&&<>
     <label>CRM organization <select value={data.selectedOrganization} disabled={busy}
      onChange={event=>{const id=event.target.value;void run(async()=>{setData(await post('/select',{organizationId:id}));});}}>
      {data.organizations.map(org=><option key={org.id} value={org.id}>{org.name}</option>)}
@@ -37,7 +37,7 @@ export function CompanySetup({session}:{session:SalesSessionView}){
    {data.phase==='ready-to-bind'&&<button disabled={busy} onClick={()=>void run(async()=>{
     await post('/bind',{expectedRevision:data.bindingRevision});await load();
    })}>Bind existing Zoho authorization</button>}
-   {data.phase==='bound'&&<p role="status">Existing read-only Zoho authorization is bound to Dizzle Distribution. Live connection verification has not run.</p>}
+   {data.phase==='bound'&&<p role="status">Existing read-only Zoho authorization is bound to Dizzle Distribution. {live?'The bounded read-only connection was verified.':'Live financial display remains disabled.'}</p>}
   </>}
  </section>;
 }

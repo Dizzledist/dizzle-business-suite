@@ -51,9 +51,9 @@ if (isSalesCrmEnabled(process.env) && isSalesAuthEnabled(process.env)) {
     const { openSalesIdentity } = await import('./sales-crm/auth/store');
     const { loadZohoBindingPolicy } = await import('./sales-crm/auth/zoho-binding');
     let bindingPolicy;
-    try { bindingPolicy = loadZohoBindingPolicy(process.env); }
+    try { bindingPolicy = databases.liveCrmPolicy?{tenantId:databases.liveCrmPolicy.plan.source.tenantId,approvalReference:databases.liveCrmPolicy.plan.bindingReference,connectionReference:databases.liveCrmPolicy.plan.source.connectionReference}:loadZohoBindingPolicy(process.env); }
     catch { console.warn('Zoho tenant binding disabled. Review its server configuration.'); }
-    salesIdentity = openSalesIdentity(databases.mode!=='automatic'?databases.identityPath:process.env.NODE_ENV === 'test' ? ':memory:' : undefined, Date.now, bindingPolicy,[],databases.mode!=='automatic'?{mode:'current'}:{});
+    salesIdentity = openSalesIdentity(databases.mode!=='automatic'?databases.identityPath:process.env.NODE_ENV === 'test' ? ':memory:' : undefined, Date.now, bindingPolicy,[],databases.mode!=='automatic'?{mode:'current',liveCrmPolicy:databases.liveCrmPolicy}:{});
   } catch (error) {
     if(databases.mode!=='automatic')throw error;
     console.warn('Company sign-in is unavailable. Check the local identity database.');
@@ -81,12 +81,18 @@ if(process.env.SALES_CRM_DEMO_MODE==='true'){
   throw Error('Demo CRM requires existing password identity, controlled account mode and no provider/import capability.');
  const {openDemoCrm}=await import('./sales-crm/crm-demo');demoCrm=await openDemoCrm(salesIdentity,process.env.SALES_CRM_DEMO_ROOT??process.cwd());
 }
+let liveCrm:import('./sales-crm/crm-live').LiveCrm|undefined;
+if(databases.liveCrmPolicy){
+ if(!salesIdentity||!passwords||!demoCrm)throw Error('Existing authenticated CRM required for approved live workspace.');
+ const {openLiveCrm}=await import('./sales-crm/crm-live');liveCrm=openLiveCrm(salesIdentity,databases.liveCrmPolicy);
+}
 const companySetup=salesIdentity&&passwords?loadCompanySetup(process.env,databases.identityPath,salesIdentity):undefined;
 // Controlled import exposes the connection only through its budgeted source; OAuth/sample management stays on the existing separate backend.
-const server = createApi(undefined, databases.controlledImport?undefined:zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled,companySetup,demoCrm });
+const server = createApi(undefined, databases.controlledImport?undefined:zoho, reporting, salesIdentity, { passwords, ports, imports,reportingDisabled:!databases.reportingEnabled,companySetup,demoCrm,liveCrm });
 server.once('close', () => {
   imports?.close();
   demoCrm?.db.close();
+  liveCrm?.close();
   reporting?.db.close();
   salesIdentity?.close();
 });

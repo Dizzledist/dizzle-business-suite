@@ -7,7 +7,8 @@ import { financialCapabilities, type FinancialCapability, type FinancialSource, 
 import type { SalesRole } from '../../../shared/sales-auth';
 import { zohoOrganizationId } from '../zoho/config';
 import type { ZohoBindingPolicy } from './zoho-binding';
-import {requireApprovedImportPlan,importPlanDigest,type ImportPolicy,type OperationalImportPlan} from './import-policy';
+import {requireApprovedImportPlan,importPlanDigest,financialSourceSchema as sourceSchema,type ImportPolicy,type OperationalImportPlan} from './import-policy';
+import {requireLiveCrmPolicy,currentLiveCrmPolicy,type LiveCrmPolicy} from './live-crm';
 
 export interface InternalEmployeeSession { id:string;organization_id:string;password_authenticated:number }
 type Member={user_id:string;organization_id:string;name:string;role:SalesRole;team_id:string|null;status:string;
@@ -20,8 +21,7 @@ const credentials=z.union([
  z.object({sessionToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}).strict(),
  z.object({workloadToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}).strict(),
 ]);
-export const sourceSchema=z.object({tenantId:id,organizationId:z.literal(zohoOrganizationId),
- connectionReference:reference,kind:z.enum(['synthetic','live'])}).strict().refine(source=>source.tenantId!==source.organizationId,'Internal and external organization IDs must differ.');
+export {sourceSchema};
 const digest=(token:string)=>createHash('sha256').update('financial-workload\0'+token).digest('hex');
 export const liveFinancialCapabilities:Readonly<Record<FinancialCapability,false>>=Object.freeze(
  Object.fromEntries(financialCapabilities.map(capability=>[capability,false])) as Record<FinancialCapability,false>);
@@ -29,7 +29,7 @@ export const liveFinancialCapabilities:Readonly<Record<FinancialCapability,false
 export class TenantAuthorization {
  constructor(private db:DatabaseSync, private session:(token:string|undefined)=>InternalEmployeeSession|undefined,
   private policy:ZohoBindingPolicy|undefined,private now:()=>number,
-  private syntheticCapabilities:readonly FinancialCapability[]=[],private readonlySession:(token:string|undefined)=>InternalEmployeeSession|undefined=session) {}
+  private syntheticCapabilities:readonly FinancialCapability[]=[],private readonlySession:(token:string|undefined)=>InternalEmployeeSession|undefined=session,private livePolicy?:LiveCrmPolicy) {}
  private actor(token:string) {
   const actor=this.session(token);if(!actor)throw new ApiError(401,'Company sign-in required.');return actor;
  }
@@ -305,8 +305,8 @@ export class TenantAuthorization {
   const parsed=credentials.safeParse(input),sourceParsed=sourceSchema.safeParse(sourceInput);
   if(!parsed.success||!sourceParsed.success)throw new ApiError(403,'Trusted financial identity and source required.');
   const source=sourceParsed.data,org=this.db.prepare('SELECT source_kind FROM sales_organizations WHERE id=?').get(source.tenantId);
-  let userId:string,workload=false,workloadRevision:number|undefined;
-  if('sessionToken' in parsed.data)userId=this.actor(parsed.data.sessionToken).id;
+  let userId:string,workload=false,workloadRevision:number|undefined,password=false;
+  if('sessionToken' in parsed.data){const actor=this.actor(parsed.data.sessionToken);userId=actor.id;password=actor.password_authenticated===1;}
   else{
    const row=this.db.prepare(`SELECT * FROM sales_financial_workloads WHERE token_digest=? AND revoked_at IS NULL AND expires_at>?`)
     .get(digest(parsed.data.workloadToken),this.now());
@@ -319,18 +319,27 @@ export class TenantAuthorization {
    binding.organization_id!==source.organizationId||binding.connection_reference!==source.connectionReference||
    binding.approval_reference!==this.policy.approvalReference||binding.connection_reference!==(this.policy.connectionReference??'existing-zoho-readonly')||
    workload&&workloadRevision!==binding.revision)throw new ApiError(403,'Approved organization binding required.');
-  if(source.kind==='live'||org?.source_kind==='live')throw new ApiError(403,'Live financial capabilities are disabled.');
-  if(source.kind!=='synthetic'||org?.source_kind!=='synthetic'||!this.syntheticCapabilities.includes(capability))
+  const live=source.kind==='live'||org?.source_kind==='live';
+  if(live){
+   if(!this.livePolicy)throw new ApiError(403,'Live financial capabilities are disabled.');
+   if(source.kind!=='live'||org?.source_kind!=='live'||workload||!password||!member.credential_ready)throw new ApiError(403,'Live CRM password membership required.');
+   requireLiveCrmPolicy(this.livePolicy,source,member.role,capability,binding.revision,this.now());
+  }else if(source.kind!=='synthetic'||org?.source_kind!=='synthetic'||!this.syntheticCapabilities.includes(capability))
    throw new ApiError(403,'Separate synthetic financial capability approval required.');
   if((capability==='sync'||capability==='reconciliation'||workload)&&member.role!=='admin')throw new ApiError(403,'Administrator financial capability required.');
   const members=this.db.prepare(`SELECT m.user_id FROM sales_memberships m JOIN sales_users u ON u.id=m.user_id
    WHERE m.organization_id=? AND m.status='active' AND u.status='active' AND
     (?='admin' OR m.user_id=? OR (?='sales_manager' AND ? IS NOT NULL AND m.team_id=? AND m.role IN ('sales_manager','sales_rep')))`)
    .all(source.tenantId,member.role,userId,member.role,member.team_id,member.team_id).map(r=>String(r.user_id));
-  const salespeople=this.db.prepare(`SELECT salesperson_id FROM sales_salesperson_owners
-   WHERE organization_id=? AND user_id IN (SELECT value FROM json_each(?))`).all(source.tenantId,JSON.stringify(members))
-   .map(r=>String(r.salesperson_id));
-  return {source,role:member.role,employeeIds:members,salespersonIds:salespeople,all:member.role==='admin',bindingRevision:binding.revision};
+  const salespeople=this.db.prepare(live?`SELECT o.salesperson_id FROM sales_salesperson_owners o
+   JOIN sales_memberships m ON m.organization_id=o.organization_id AND m.user_id=o.user_id AND m.zoho_salesperson_id=o.salesperson_id
+   JOIN sales_users u ON u.id=m.user_id JOIN sales_password_credentials c ON c.user_id=u.id
+   WHERE o.organization_id=? AND o.user_id IN (SELECT value FROM json_each(?)) AND m.status='active' AND u.status='active' AND c.password_hash IS NOT NULL`:
+   `SELECT salesperson_id FROM sales_salesperson_owners WHERE organization_id=? AND user_id IN (SELECT value FROM json_each(?))`)
+   .all(source.tenantId,JSON.stringify(members)).map(r=>String(r.salesperson_id));
+  if(live&&member.role!=='admin'&&!salespeople.length)throw new ApiError(403,'A verified salesperson assignment is required for live CRM access.');
+  return {source,role:member.role,employeeIds:members,salespersonIds:salespeople,all:member.role==='admin',bindingRevision:binding.revision,
+   ...(live?{dataThrough:this.livePolicy!.plan.through}:{})};
  }
  issueSyntheticWorkload(token:string,lifetimeMs:number){
   const {actor,tenant}=this.admin(token),binding=this.latest(tenant);
@@ -348,5 +357,30 @@ export class TenantAuthorization {
   const {tenant,actor}=this.admin(token);
   this.db.prepare('UPDATE sales_financial_workloads SET revoked_at=? WHERE tenant_id=? AND token_digest=?').run(this.now(),tenant,digest(value));
   this.audit(tenant,actor.id,null,'synthetic-workload-revoked','synthetic-worker-review',{});
+ }
+
+ liveCompanyConfigured(){return !!this.livePolicy;}
+ organizationContext(token:string,selected?:string){
+  const actor=this.actor(token);if(!actor.password_authenticated)throw new ApiError(403,'Company password sign-in required.');
+  const home=this.member(actor.id,actor.organization_id),organizations:{id:string;name:string}[]=[];
+  if(actor.organization_id==='demo-o1'&&['admin','sales_manager','sales_rep'].includes(home.role))organizations.push({id:actor.organization_id,name:'Demo organization'});
+  const p=this.livePolicy?.plan;
+  if(p&&currentLiveCrmPolicy(this.livePolicy,this.now())){
+   let member:Member|undefined;try{member=this.member(actor.id,p.source.tenantId);}catch{/* No authority from another company. */}
+   const binding=this.latest(p.source.tenantId),org=this.db.prepare('SELECT name,source_kind FROM sales_organizations WHERE id=?').get(p.source.tenantId);
+   if(member?.credential_ready&&p.roles.includes(member.role as 'admin')&&org?.source_kind==='live'&&
+    this.policy?.tenantId===p.source.tenantId&&this.policy.approvalReference===p.bindingReference&&
+    binding?.state==='approved'&&binding.revision===p.bindingRevision&&binding.organization_id===p.source.organizationId&&binding.connection_reference===p.source.connectionReference)
+    organizations.push({id:p.source.tenantId,name:String(org.name)});
+  }
+  const chosen=selected??actor.organization_id;
+  return {selectedOrganization:organizations.some(org=>org.id===chosen)?chosen:null,organizations};
+ }
+ crmEmployees(credentials:unknown,source:FinancialSource){
+  const permit=this.authorize(credentials,source,'invoices');
+  return this.db.prepare(`SELECT m.user_id AS id,u.name,m.role,m.team_id AS team,m.zoho_salesperson_id AS salespersonId
+   FROM sales_memberships m JOIN sales_users u ON u.id=m.user_id JOIN sales_password_credentials c ON c.user_id=u.id
+   WHERE m.organization_id=? AND m.user_id IN(SELECT value FROM json_each(?)) AND m.status='active' AND u.status='active' AND c.password_hash IS NOT NULL ORDER BY u.name,u.id`)
+   .all(source.tenantId,JSON.stringify(permit.employeeIds)) as unknown as {id:string;name:string;role:SalesRole;team:string|null;salespersonId:string|null}[];
  }
 }

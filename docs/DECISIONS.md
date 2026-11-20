@@ -246,3 +246,8 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 ## November 19, 2026 · continuous local live activation
 
 Source: user's Prompt 2 of 2 and subsequent scoped replies. Reuse the usable CRM and existing read-only connector/importer. The user expressly declined BitLocker and accepted Alex-only unencrypted local financial folders with the offline-access limitation explained; this supersedes the earlier encrypted-only storage choice for this local development workflow. The exact initial import was separately approved and verified privately. Those replies do not approve expanded history, Contacts reads, financial display, employee mapping, Verified Sales or commissions. Add only a discriminated D approval around the existing resumable history route; preserve C ceilings and default app behavior. No push, merge, deployment or Management changes.
+
+
+## November 19, 2026 · stored live display requires exact bounded E
+
+Source: user's continuous Prompt 2 and genuine approved C/D replies. Historical continuation completed and was locally compared to pinned Management functions; this grants neither display nor Contacts access. Reuse existing UI/backend/domain/store and exact member/binding authorizer. Prepare an optional five-capability, role-scoped E gate with mandatory <=24-hour lifetime, separate frozen-cohort Contacts budgets and accepted local annotation/cache storage. Default remains off; no persistent/non-expiring authority, automatic import, new identity mapping or financial-engine rewrite. Automatic approval review rejected a proposed nullable/non-expiring preparation; it was not applied. The bounded default-denied alternative is retained. Actual E remains pending until its exact review is approved.

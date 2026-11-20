@@ -22,6 +22,12 @@ export function assertOperationalSource(store:SyntheticFinancialStore){
  if(s.kind!=='synthetic'||s.tenantId==='demo-o1'||s.tenantId===s.organizationId||s.organizationId!=='821729823'||!h||h.tenant_id!==s.tenantId||h.source_kind!=='synthetic'||
   h.organization_id!==s.organizationId||h.connection_reference!==s.connectionReference)throw new ApiError(403,'Operational source boundary denied.');
 }
+function assertOperationalReadSource(store:SyntheticFinancialStore){
+ if(store.source.kind==='synthetic'){assertOperationalSource(store);return;}
+ const h=store.db.prepare('SELECT * FROM reporting_source_boundary WHERE singleton=1').get(),s=store.source;
+ if(s.tenantId==='demo-o1'||s.organizationId!=='821729823'||h?.source_kind!=='live'||h.tenant_id!==s.tenantId||h.organization_id!==s.organizationId||h.connection_reference!==s.connectionReference)
+  throw new ApiError(403,'Operational source boundary denied.');
+}
 export function loadManagementCatalog(db:DatabaseSync,tenant:string,currency:string):ManagementCostCatalog {
  const rows=db.prepare('SELECT * FROM reporting_operational_costs WHERE tenant_id=? AND currency=?').all(tenant,currency);
  const map=(kind:string)=>new Map(rows.filter(r=>r.kind===kind).map(r=>[String(r.match_key),Number(r.unit_cost)]));
@@ -118,18 +124,18 @@ const readInput=z.object({start:z.string(),end:z.string(),payment:z.enum(['all',
 export function readManagementOperational(identity:SalesIdentityStore,credentials:unknown,store:SyntheticFinancialStore,input:unknown,now:number):OperationalResult{
  return transaction(store.db,()=>projectManagementOperational(identity,credentials,store,input,now),'read');
 }
-function projectManagementOperational(identity:SalesIdentityStore,credentials:unknown,store:SyntheticFinancialStore,input:unknown,now:number):OperationalResult{
- assertOperationalSource(store);const r=readInput.parse(input);validateCustomDates(r.start,r.end);
+function selectOperationalRows(identity:SalesIdentityStore,credentials:unknown,store:SyntheticFinancialStore,input:unknown,now:number){
+ assertOperationalReadSource(store);const r=readInput.parse(input);validateCustomDates(r.start,r.end);
  const permit=identity.tenant.authorize(credentials,store.source,r.capability),tenant=permit.source.tenantId;
  if(['detail','pdf','payments'].includes(r.capability)&&!r.invoiceId)throw new ApiError(400,'Select an organization-scoped invoice.');
- const conditions=[`i.tenant_id=b.tenant_id AND i.organization_id=b.organization_id AND b.singleton=1 AND b.source_kind='synthetic'`,
+ const conditions=[`i.tenant_id=b.tenant_id AND i.organization_id=b.organization_id AND b.singleton=1 AND b.source_kind=?`,
   'b.tenant_id=? AND b.organization_id=? AND b.connection_reference=?',
   `json_extract(i.snapshot,'$.organizationId')=i.tenant_id AND json_extract(i.snapshot,'$.invoiceId')=i.invoice_id`,
   `i.active=1 AND json_extract(i.snapshot,'$.emailed')=1 AND json_extract(i.snapshot,'$.status')<>'void'`,
   `json_extract(i.snapshot,'$.invoiceDate')>=? AND json_extract(i.snapshot,'$.invoiceDate')<=?`,
   `(?=1 OR json_extract(i.snapshot,'$.sourceSalespersonId') IN(SELECT value FROM json_each(?)))`];
- const args:(string|number)[]=[tenant,permit.source.organizationId,permit.source.connectionReference,
-  r.start<'2026-10-01'?'2026-10-01':r.start,r.end>managementToday(now)?managementToday(now):r.end,permit.all?1:0,JSON.stringify(permit.salespersonIds)];
+ const args:(string|number)[]=[permit.source.kind,tenant,permit.source.organizationId,permit.source.connectionReference,
+  r.start<'2026-10-01'?'2026-10-01':r.start,r.end>(permit.dataThrough??managementToday(now))?(permit.dataThrough??managementToday(now)):r.end,permit.all?1:0,JSON.stringify(permit.salespersonIds)];
  if(r.payment!=='all')conditions.push(r.payment==='closed'?`lower(json_extract(i.snapshot,'$.status'))='paid'`:
   `length(json_extract(i.snapshot,'$.status'))>0 AND lower(json_extract(i.snapshot,'$.status'))<>'paid'`);
  if(r.invoiceId){conditions.push('i.invoice_id=?');args.push(r.invoiceId);}
@@ -137,6 +143,16 @@ function projectManagementOperational(identity:SalesIdentityStore,credentials:un
  const rows=store.db.prepare('SELECT i.* FROM reporting_operational_invoices i JOIN reporting_source_boundary b ON b.singleton=1 WHERE '+
   conditions.join(' AND ')+" ORDER BY json_extract(i.snapshot,'$.invoiceDate') DESC,i.invoice_id DESC").all(...args);
  if(r.invoiceId&&!rows.length)throw new ApiError(404,'Operational invoice not found.');
+ return {r,permit,tenant,conditions,args,rows};
+}
+export function readManagementSnapshotRows(identity:SalesIdentityStore,credentials:unknown,store:SyntheticFinancialStore,input:unknown,now:number){
+ return transaction(store.db,()=>selectOperationalRows(identity,credentials,store,input,now).rows.map(row=>({
+  invoice:JSON.parse(String(row.snapshot)) as ZohoInvoice,
+  lines:row.resolved_lines?JSON.parse(String(row.resolved_lines)) as ZohoInvoice['lineItems']:undefined,
+ })),'read');
+}
+function projectManagementOperational(identity:SalesIdentityStore,credentials:unknown,store:SyntheticFinancialStore,input:unknown,now:number):OperationalResult{
+ const {r,permit,tenant,conditions,args,rows}=selectOperationalRows(identity,credentials,store,input,now);
  const invoices=rows.map(row=>{
   const invoice=JSON.parse(String(row.snapshot)) as ZohoInvoice;
   return operationalView(invoice,row.resolved_lines?JSON.parse(String(row.resolved_lines)):invoice.lineItems,loadManagementCatalog(store.db,tenant,invoice.currency));
@@ -146,8 +162,9 @@ function projectManagementOperational(identity:SalesIdentityStore,credentials:un
  const stale=store.db.prepare('SELECT COUNT(*) AS count FROM reporting_operational_invoices WHERE tenant_id=? AND active=1 AND (last_seen_generation IS NULL OR last_seen_generation<>?)').get(tenant,control?.generation??0);
  const exceptions=Number(store.db.prepare('SELECT COUNT(*) AS count FROM reporting_operational_exceptions e JOIN reporting_operational_invoices i ON i.tenant_id=e.tenant_id AND i.invoice_id=e.invoice_id JOIN reporting_source_boundary b ON b.singleton=1 WHERE '+conditions.join(' AND ')).get(...args)?.count??0);
  const sourceConflict=Number(store.db.prepare("SELECT COUNT(*) AS count FROM reporting_operational_exceptions WHERE tenant_id=? AND category IN ('stale-detail','stale-summary')").get(tenant)?.count??0)>0;
- const complete=!sourceConflict&&!!control?.last_scan_completed_at&&state?.initial_done===1&&state.status==='complete'&&Number(stale?.count??0)===0&&r.start>='2026-10-01';
- return {source:'synthetic',basis:'operational',liveAccess:false,commissionEligible:false,payment:r.payment,
+ const population=store.source.kind==='live'?store.db.prepare('SELECT coverage FROM reporting_import_runs WHERE tenant_id=? ORDER BY started_at DESC,rowid DESC LIMIT 1').get(tenant):undefined;
+ const complete=(store.source.kind==='synthetic'||population?.coverage==='complete')&&!sourceConflict&&!!control?.last_scan_completed_at&&state?.initial_done===1&&state.status==='complete'&&Number(stale?.count??0)===0&&r.start>='2026-10-01';
+ return {source:store.source.kind,basis:'operational',liveAccess:store.source.kind==='live',commissionEligible:false,payment:r.payment,
   ...summarizeOperational(invoices),invoices,completeness:complete?'complete':state?'incomplete':'unknown',
   lastSuccessfulSync:typeof state?.last_success_at==='number'?new Date(state.last_success_at).toISOString():null,exceptions,
   estimateLabel:'Current-cost operational estimates; not historical accounting profit.'};

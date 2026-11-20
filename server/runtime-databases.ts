@@ -1,9 +1,10 @@
 import {isAbsolute,resolve} from 'node:path';
+import {loadLiveCrmPolicy,type LiveCrmPolicy} from './sales-crm/auth/live-crm';
 import {loadControlledImport} from './sales-crm/auth/controlled-import';
 import {requireStandaloneDatabase,sameDatabaseFile} from './database-files';
 export interface RuntimeDatabases {
  mode:'automatic'|'guarded'|'controlled';identityPath:string;reportingPath:string;reportingEnabled:boolean;
- controlledImport?:{maxTotalChunks:number;initialOnly:boolean};
+ controlledImport?:{maxTotalChunks:number;initialOnly:boolean};liveCrmPolicy?:LiveCrmPolicy;
 }
 export function runtimeDatabases(env:Record<string,string|undefined>,cwd=process.cwd()):RuntimeDatabases{
  const mode=env.SALES_DATABASE_STARTUP_MODE??'automatic';
@@ -19,6 +20,7 @@ export function runtimeDatabases(env:Record<string,string|undefined>,cwd=process
  const reportingPath=env.SALES_REPORTING_DATABASE_PATH??resolve(cwd,'.sales-reporting-demo','invoices.sqlite');
  if(env.SALES_COMPANY_SETUP_ENABLED==='true'&&mode!=='controlled')throw Error('Company setup requires controlled startup.');
  const controlledImport=mode==='controlled'?loadControlledImport(env):undefined;
+ const liveCrmPolicy=loadLiveCrmPolicy(env);
  if(mode==='controlled'&&(reportingEnabled||env.SALES_TENANT_AUTHORIZATION_ENABLED==='true'))
   throw Error('Controlled startup cannot enable financial reporting or tenant management.');
  if(mode!=='automatic'){
@@ -29,7 +31,7 @@ export function runtimeDatabases(env:Record<string,string|undefined>,cwd=process
    ['SALES_ZOHO_TENANT_ID','SALES_ZOHO_APPROVAL_REFERENCE','SALES_TENANT_PROVISIONING_APPROVAL_REFERENCE','SALES_TENANT_PROVISIONING_PLAN_DIGEST'].some(key=>!!env[key])))
    throw Error('Guarded account cutover cannot enable provider, tenant or import operations.');
  }
- return {mode:mode as RuntimeDatabases['mode'],identityPath:resolve(identityPath),reportingPath:resolve(reportingPath),reportingEnabled,...(controlledImport?{controlledImport}:{})};
+ return {mode:mode as RuntimeDatabases['mode'],identityPath:resolve(identityPath),reportingPath:resolve(reportingPath),reportingEnabled,...(controlledImport?{controlledImport}:{}),...(liveCrmPolicy?{liveCrmPolicy}:{})};
 }
 export function validateGuardedRuntime(plan:RuntimeDatabases){
  if(plan.mode==='automatic')return;

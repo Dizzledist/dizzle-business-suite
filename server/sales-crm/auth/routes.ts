@@ -1,8 +1,11 @@
-import {crmDemoApi} from '../../../shared/crm-demo';
+import {z} from 'zod';
+import {readJsonBody} from '../../http-body';
+import type {LiveCrm} from '../crm-live';
+import {crmDemoApi,crmLiveApi} from '../../../shared/crm-demo';
 import {demoCrmRoute} from '../crm-demo-routes';
 import type {DemoCrm} from '../crm-demo';
 import {companySetupApi} from '../../../shared/company-setup';
-import {companySetupRoute,organizationContextCookie,type CompanySetupService} from './company-setup';
+import {companySetupRoute,organizationContextCookie,requestedOrganization,type CompanySetupService} from './company-setup';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { passwordAuthApi, salesAuthApi, type SalesSessionView } from '../../../shared/sales-auth';
 import { reportingApi } from '../../../shared/reporting';
@@ -30,7 +33,7 @@ import { managementRoute,managementMethod,type ManagementContext } from '../repo
 export async function getAuthenticatedSalesCrm(
   req: IncomingMessage, res: ServerResponse, url: URL, identity: SalesIdentityStore | undefined,
   reporting: SyntheticReporting | undefined, origins: readonly string[],
-  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,companySetup?:CompanySetupService,demoCrm?:DemoCrm,
+  passwordMode: boolean, passwords?: PasswordAuth,management?:ManagementContext,imports?:OperationalImportService,reportingDisabled=false,companySetup?:CompanySetupService,demoCrm?:DemoCrm,liveCrm?:LiveCrm,
 ) {
   if (!identity) throw new ApiError(503, 'Company sign-in is unavailable.');
   if (req.headers['x-demo-identity'] !== undefined) throw new ApiError(401, 'Company sign-in required.');
@@ -44,12 +47,37 @@ export async function getAuthenticatedSalesCrm(
     if (url.search || req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0 ||
         !hasSessionMutationProtection(req, token, origins)) throw new ApiError(403, 'Logout request could not be verified.');
     identity.logout(token);
-    res.setHeader('Set-Cookie', companySetup?[sessionCookie(null),organizationContextCookie(null)]:sessionCookie(null));
+    res.setHeader('Set-Cookie', companySetup||identity.tenant.liveCompanyConfigured()?[sessionCookie(null),organizationContextCookie(null)]:sessionCookie(null));
     return { signedOut: true };
   }
 
+  const selected=requestedOrganization(req);
+  const crmActor={...user,crmSession:token};
+  const context=()=>identity.tenant.organizationContext(token,selected);
+  if(identity.tenant.liveCompanyConfigured()&&url.pathname===companySetupApi+'/context'){
+    if(req.method!=='GET'||url.search)throw new ApiError(400,'Invalid company context request.');
+    return context();
+  }
+  if(identity.tenant.liveCompanyConfigured()&&url.pathname===companySetupApi+'/context/select'){
+    if(req.method!=='POST'||url.search||!hasSessionMutationProtection(req,token,origins))throw new ApiError(403,'Company request could not be verified.');
+    const body=z.object({organizationId:z.string().min(1).max(80)}).strict().parse(await readJsonBody(req));
+    const result=identity.tenant.organizationContext(token,body.organizationId);
+    if(!result.selectedOrganization)throw new ApiError(403,'Active approved company membership required.');
+    res.setHeader('Set-Cookie',organizationContextCookie(result.selectedOrganization));return result;
+  }
+  if(url.pathname===crmLiveApi||url.pathname.startsWith(crmLiveApi+'/')){
+    if(!passwordMode||!liveCrm||selected!==liveCrm.policy.plan.source.tenantId||context().selectedOrganization!==selected)
+      throw new ApiError(403,'Select an approved company workspace.');
+    if(url.pathname===crmLiveApi+'/home'&&req.method==='GET'&&!url.search)return liveCrm.home(crmActor);
+    if(url.pathname===crmLiveApi+'/profiles/read'){
+      if(req.method!=='POST'||url.search||!hasSessionMutationProtection(req,token,origins))throw new ApiError(403,'Customer read request could not be verified.');
+      z.object({}).strict().parse(await readJsonBody(req));return liveCrm.readProfiles(crmActor);
+    }
+    return demoCrmRoute(req,url,user,token,liveCrm.crm,origins,identity,crmLiveApi);
+  }
   if(url.pathname===crmDemoApi||url.pathname.startsWith(crmDemoApi+'/')){
     if(!passwordMode)throw new ApiError(403,'Company password sign-in required.');
+    if(identity.tenant.liveCompanyConfigured()&&context().selectedOrganization!=='demo-o1')throw new ApiError(403,'Select the demo organization for sample data.');
     return demoCrmRoute(req,url,user,token,demoCrm,origins,identity);
   }
   if(url.pathname===companySetupApi||url.pathname.startsWith(companySetupApi+'/')){
@@ -117,7 +145,11 @@ export async function getAuthenticatedSalesCrm(
     return {
       displayName: user.name,
       ...(reportingDisabled?{reportingDisabled:true}:{}),
-      ...(demoCrm?.canAccess(user)?{demoWorkspaceEnabled:true}:{}),
+      ...(demoCrm?.canAccess(user)&&(!identity.tenant.liveCompanyConfigured()||context().selectedOrganization==='demo-o1')?{demoWorkspaceEnabled:true}:{}),
+      ...(identity.tenant.liveCompanyConfigured()?{companySwitchingEnabled:true,selectedOrganization:context().selectedOrganization,
+        liveWorkspaceEnabled:!!liveCrm&&selected===liveCrm.policy.plan.source.tenantId&&context().selectedOrganization===selected&&liveCrm.canAccess(crmActor),
+        liveWorkspaceBlocked:context().selectedOrganization===null||context().selectedOrganization!=='demo-o1'&&(!liveCrm||!liveCrm.canAccess(crmActor)),
+        liveAccessExpiresAt:liveCrm?new Date(liveCrm.policy.plan.expiresAt).toISOString():undefined}:{}),
       ...(passwordMode&&companySetup?.canReview(token)?{companySetupEnabled:true}:{}),
       ...(passwordMode&&imports&&isOperationalImportPanelEnabled(process.env)&&imports.canReview(token)?{operationalImportEnabled:true}:{}),
       ...(passwordMode && isTenantAuthorizationEnabled(process.env) && identity.tenant.canReview(token) ? {tenantAuthorizationEnabled:true} : {}),

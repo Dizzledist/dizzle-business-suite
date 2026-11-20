@@ -17,7 +17,7 @@ export interface OperationalProfitSummary {
  currency:string;count:number;matchedCount:number;sales:number;knownSales:number;cost:number;profit:number;margin:number;
 }
 export interface OperationalResult {
- source:'synthetic';basis:'operational';liveAccess:false;commissionEligible:false;
+ source:'synthetic'|'live';basis:'operational';liveAccess:boolean;commissionEligible:false;
  payment:PaymentFilter;count:number;openCount:number;closedCount:number;unknownCount:number;
  invoices:OperationalInvoiceView[];summaries:OperationalProfitSummary[];
  buckets:{date:string;currency:string;count:number;sales:string}[];

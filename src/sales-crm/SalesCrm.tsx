@@ -12,6 +12,8 @@ import { HistoricalReportingModes } from './HistoricalReportingModes';
 import {ImportPreflight} from './ImportPreflight';
 import { TenantBindingReview } from './TenantBindingReview';
 import { CompanySetup } from './CompanySetup';
+import {crmLiveApi} from '../../shared/crm-demo';
+import {CompanyPicker} from './CompanyPicker';
 import { DemoWorkspace } from './DemoWorkspace';
 import { HistoricalEvidence } from './HistoricalEvidence';
 
@@ -74,6 +76,13 @@ function Workspace({ section, session, controls }: {
     };
   }, [attempt]);
 
+  const liveExpiry=access.status==='ready'&&access.workspace.liveWorkspaceEnabled?access.workspace.liveAccessExpiresAt:undefined;
+  useEffect(()=>{
+    if(!liveExpiry)return;
+    const check=()=>{if(Date.now()>=Date.parse(liveExpiry)){setAccess({status:'loading'});setAttempt(v=>v+1);}};
+    const timer=setTimeout(check,Math.max(0,Date.parse(liveExpiry)-Date.now()));
+    window.addEventListener('focus',check);return()=>{clearTimeout(timer);window.removeEventListener('focus',check);};
+  },[liveExpiry]);
   if (access.status === 'loading') return <div className="sales-crm-notice" role="status">Loading workspace…</div>;
   if (access.status === 'denied') return <Notice heading="Workspace unavailable" />;
   if (access.status === 'error') return (
@@ -84,7 +93,9 @@ function Workspace({ section, session, controls }: {
     </main>
   );
   const { displayName, integrations } = access.workspace;
-  const demoEnabled=access.workspace.demoWorkspaceEnabled===true;
+  const liveEnabled=access.workspace.liveWorkspaceEnabled===true;
+  const blocked=access.workspace.liveWorkspaceBlocked===true;
+  const demoEnabled=access.workspace.demoWorkspaceEnabled===true||liveEnabled;
   const financialDisabled=access.workspace.reportingDisabled===true;
   const dashboard = section.path === salesCrmPath;
   const settings = section.path === salesCrmPath + '/settings';
@@ -124,13 +135,16 @@ function Workspace({ section, session, controls }: {
         <header className="sales-crm-header">
           <p className="eyebrow">LOCAL DEVELOPMENT</p>
           <h1>{dashboard ? 'Sales Dashboard' : section.label}</h1>
-          <p>Viewing as {displayName}. {demoEnabled?'Demo workspace · Sample data, not actual Dizzle revenue.':financialDisabled?'Financial reporting is currently unavailable.':'This local workspace uses synthetic data.'}</p>
+          <p>Viewing as {displayName}. {liveEnabled?'Dizzle Distribution · Live read-only Operational Sales.':demoEnabled?'Demo workspace · Sample data, not actual Dizzle revenue.':financialDisabled?'Financial reporting is currently unavailable.':'This local workspace uses synthetic data.'}</p>
           {controls}
+          {access.workspace.companySwitchingEnabled&&session&&<CompanyPicker session={session}/>}
+          {liveEnabled&&<p>Live display approval expires {new Date(access.workspace.liveAccessExpiresAt!).toLocaleString()}. No automatic import is enabled.</p>}
+          {blocked&&<p role="alert">This company workspace is unavailable. Current approval and a verified employee assignment are required. Select the demo organization to use sample data.</p>}
         </header>
-        {!demoEnabled&&financialDisabled&&(dashboard||reports||reconciliation||evidence)&&<section className="sales-crm-notice" role="status">Financial reports are unavailable during account maintenance.</section>}
+        {!blocked&&!demoEnabled&&financialDisabled&&(dashboard||reports||reconciliation||evidence)&&<section className="sales-crm-notice" role="status">Financial reports are unavailable during account maintenance.</section>}
         {!demoEnabled&&!financialDisabled&&(dashboard && historicalEnabled ? <HistoricalReportingModes /> : (dashboard || reports) && <SalesReporting dashboard={dashboard} />)}
         {!demoEnabled&&dashboard&&!financialDisabled && <Dashboard />}
-        {demoEnabled&&session&&(dashboard||['leads','customers','pipeline','tasks','invoices','reports'].some(p=>section.path==='/sales/'+p))&&<DemoWorkspace section={section.path.replace(/^\/sales\/?/,'')} session={session}/>}
+        {demoEnabled&&session&&(dashboard||['leads','customers','pipeline','tasks','invoices','reports'].some(p=>section.path==='/sales/'+p))&&<DemoWorkspace key={access.workspace.selectedOrganization??'demo'} apiBase={liveEnabled?crmLiveApi:undefined} live={liveEnabled} section={section.path.replace(/^\/sales\/?/,'')} session={session}/>}
         {settings && (
           <section className="sales-crm-group" aria-label="Integrations">
             <h2>Integrations</h2>
@@ -140,14 +154,14 @@ function Workspace({ section, session, controls }: {
             </div>
           </section>
         )}
-        {settings&&access.workspace.companySetupEnabled&&session&&<CompanySetup session={session}/>}
+        {settings&&access.workspace.companySetupEnabled&&session&&<CompanySetup session={session} live={liveEnabled}/>}
         {settings && access.workspace.tenantAuthorizationEnabled && session && <TenantBindingReview session={session} />}
         {settings&&importReviewEnabled&&session&&<ImportPreflight session={session}/>}
         {users && session && <UserDirectory session={session} />}
         {account && session && <AccountPassword session={session} />}
         {reconciliation&&!financialDisabled && <RevenueReconciliation />}
         {evidence&&!financialDisabled && session && <HistoricalEvidence session={session} />}
-        {!demoEnabled && !dashboard && !reports && !users && !account && !reconciliation && !evidence && (
+        {!blocked && !demoEnabled && !dashboard && !reports && !users && !account && !reconciliation && !evidence && (
           <section className="panel sales-crm-card">
             <h2>Development placeholder</h2>
             <p>{section.label} functionality is planned for a future phase.</p>
