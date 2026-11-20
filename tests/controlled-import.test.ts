@@ -1,4 +1,5 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
+import {createHash} from 'node:crypto';
 import {writeFileSync,existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {once} from 'node:events';
@@ -165,5 +166,73 @@ describe('Persistent bounded execution through the existing import service',()=>
   expect(f.calls).toHaveLength(0);
   expect((await fetch(base+root+'/execute',{method:'POST',headers:{...headers,Origin:base,'X-CSRF-Token':csrfToken(f.admin),'Content-Type':'application/json'},body})).status).toBe(200);
   expect((await fetch(base+root+'/execute',{method:'POST',headers:{...headers,Origin:base,'X-CSRF-Token':csrfToken(f.admin),'Content-Type':'application/json'},body})).status).toBe(403);
+ });
+});
+
+
+async function expandedApprovalFixture(){
+ const t=await approvalFixture(),priorPlanDigest=importPlanDigest(t.plan);
+ const plan=importPlanSchema.parse({...t.plan,approvalReference:'fictional-expanded-import',limits:{
+  maxInventoryRequests:1000,maxAccountsRefreshes:10,maxInvoices:500,recordsPerChunk:25,pagesPerChunk:2,
+  requestsPerChunk:100,chunksPerExecution:3,transportRetries:1}});
+ const validationPath=join(t.f.folder,'initial-validation.json'),backupManifestPath=join(t.f.folder,'initial-backup.json'),backup=join(t.f.folder,'synthetic-backup');
+ writeFileSync(backup,'Fictional backup fixture, never actual identity or financial records.');
+ const proof={planDigest:priorPlanDigest,readOnlyVerification:true,sourceOrganizationVerified:true,
+  actualInvoiceSnapshots:10,comparisonFindings:0,duplicates:0,budget:{inventoryAttempts:12,refreshAttempts:1,distinctInvoiceDetails:10,chunks:1},financialDisplayEnabled:false};
+ const manifest={verified:true,planDigest:priorPlanDigest,source:plan.storagePath,backup,
+  backupSha256:createHash('sha256').update(readFileSync(backup)).digest('hex')};
+ const approval={...t.approval,checkpoint:'D',maxTotalChunks:3,planDigest:importPlanDigest(plan),approvalReference:plan.approvalReference,priorPlanDigest,validationPath,backupManifestPath};
+ writeFileSync(validationPath,JSON.stringify(proof));writeFileSync(backupManifestPath,JSON.stringify(manifest));
+ writeFileSync(t.paths.plan,JSON.stringify(plan));writeFileSync(t.paths.approval,JSON.stringify(approval));
+ const env={...t.env,SALES_ZOHO_IMPORT_APPROVED_DIGEST:importPlanDigest(plan),SALES_ZOHO_IMPORT_APPROVAL_REFERENCE:plan.approvalReference};
+ return {...t,plan,proof,manifest,approval,env,backup};
+}
+describe('Separately approved bounded historical continuation',()=>{
+ it('requires a new D envelope, matching initial validation and intact private backup, without provider reads',async()=>{
+  const t=await expandedApprovalFixture();
+  expect(loadControlledImport(t.env,t.at)).toEqual({maxTotalChunks:3,initialOnly:false});
+  expect(t.f.calls).toHaveLength(0);expect(t.f.tokenLoads).toBe(0);
+  for(const patch of [{approved:false},{checkpoint:'C'},{priorPlanDigest:'0'.repeat(64)},{maxTotalChunks:101},{enableFinancialAccess:true}]){
+   writeFileSync(t.paths.approval,JSON.stringify({...t.approval,...patch}));expect(()=>loadControlledImport(t.env,t.at)).toThrow();
+  }
+  writeFileSync(t.paths.approval,JSON.stringify(t.approval));
+  for(const patch of [{comparisonFindings:1},{actualInvoiceSnapshots:0},{sourceOrganizationVerified:false},{duplicates:1},{planDigest:'1'.repeat(64)}]){
+   writeFileSync(t.approval.validationPath,JSON.stringify({...t.proof,...patch}));expect(()=>loadControlledImport(t.env,t.at)).toThrow();
+  }
+  writeFileSync(t.approval.validationPath,JSON.stringify(t.proof));
+  writeFileSync(t.backup,'Changed fictional backup');expect(()=>loadControlledImport(t.env,t.at)).toThrow();
+  expect(t.f.calls).toHaveLength(0);
+ });
+ it('rejects expanded limits, old approval reuse and mismatched source backup even with replacement digests',async()=>{
+  const t=await expandedApprovalFixture();
+  for(const patch of [{maxInventoryRequests:1001},{maxAccountsRefreshes:11},{maxInvoices:501},{recordsPerChunk:26},{pagesPerChunk:3},
+   {requestsPerChunk:101},{chunksPerExecution:4},{transportRetries:2}]){
+   const next=importPlanSchema.parse({...t.plan,limits:{...t.plan.limits,...patch}}),digest=importPlanDigest(next);
+   writeFileSync(t.paths.plan,JSON.stringify(next));writeFileSync(t.paths.approval,JSON.stringify({...t.approval,planDigest:digest}));
+   expect(()=>loadControlledImport({...t.env,SALES_ZOHO_IMPORT_APPROVED_DIGEST:digest},t.at)).toThrow();
+  }
+  writeFileSync(t.paths.plan,JSON.stringify(t.plan));writeFileSync(t.paths.approval,JSON.stringify(t.approval));
+  writeFileSync(t.approval.backupManifestPath,JSON.stringify({...t.manifest,source:join(t.f.folder,'wrong-source.sqlite')}));
+  expect(()=>loadControlledImport(t.env,t.at)).toThrow();expect(t.f.calls).toHaveLength(0);
+ });
+ it('resumes the first queue with the same engine, caps a history batch across restarts, and preserves existing snapshots',async()=>{
+  const f=await fixture(),first=controlled(f);await first.execute({sessionToken:f.admin},{planId:importPlanDigest(f.plan),mode:'continue'});first.close();
+  const originalIds=f.read(db=>db.prepare('SELECT invoice_id FROM reporting_operational_invoices WHERE snapshot IS NOT NULL ORDER BY invoice_id').all()).map(r=>r.invoice_id);
+  const plan=importPlanSchema.parse({...f.plan,approvalReference:'fictional-history-run',limits:{...f.plan.limits,maxInventoryRequests:1000,maxAccountsRefreshes:10,maxInvoices:500,
+   recordsPerChunk:2,pagesPerChunk:1,requestsPerChunk:100,chunksPerExecution:3,transportRetries:1}});
+  const policy=(await import('../server/sales-crm/auth/import-policy')).loadImportPolicy({SALES_ZOHO_LIVE_IMPORT_ENABLED:'true',
+   SALES_ZOHO_IMPORT_APPROVED_DIGEST:importPlanDigest(plan),SALES_ZOHO_IMPORT_APPROVAL_REFERENCE:plan.approvalReference});
+  const options={identity:f.identity,plan,policy,connection:f.connection,now:f.now,executionControl:{maxTotalChunks:3,initialOnly:false}};
+  const s=new OperationalImportService(options);cleanup.push(()=>s.close());
+  expect(await s.readiness(f.admin)).toMatchObject({executionBatchLimit:3,chunkBudget:{used:0,maximum:3}});
+  await expect(s.executeHistory({sessionToken:f.tokens.get('North representative')},{planId:importPlanDigest(plan),maxChunks:3})).rejects.toThrow();
+  const result=await s.executeHistory({sessionToken:f.admin},{planId:importPlanDigest(plan),maxChunks:3});
+  expect(result).toMatchObject({chunks:3,liveReporting:false});
+  expect(await s.readiness(f.admin)).toMatchObject({canExecute:false,executionBatchLimit:0,chunkBudget:{used:3,maximum:3},coverage:'incomplete'});
+  const after=f.read(db=>db.prepare('SELECT invoice_id FROM reporting_operational_invoices WHERE snapshot IS NOT NULL').all()).map(r=>r.invoice_id);
+  expect(originalIds.every(id=>after.includes(id))).toBe(true);expect(new Set(after).size).toBe(after.length);
+  const calls=f.calls.length;s.close();const restarted=new OperationalImportService(options);cleanup.push(()=>restarted.close());
+  await expect(restarted.executeHistory({sessionToken:f.admin},{planId:importPlanDigest(plan),maxChunks:1})).rejects.toThrow('chunk budget');
+  expect(f.calls).toHaveLength(calls);expect(Object.values(liveFinancialCapabilities).every(v=>v===false)).toBe(true);
  });
 });

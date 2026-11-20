@@ -217,3 +217,10 @@ Scoped C preparation reuses the existing import engine and adds a strict private
 Codex is the lead on feature/sales-crm-usability from latest local4b60208; existing worktrees/branches preserved. Dashboard/date filters/goal, Customers/search/details/notes, Leads/assignment/pipeline/conversion, shared follow-ups/tasks/activity and sample invoice details/PDF/costs now work through the existing app. Persistent development SQLite, normal password auth and Management calculations are reused. [Usage and boundary](SALES_CRM_USABILITY.md).
 
 Verification:572 Vitest/30 files plus final seven-case recheck;98 Chromium/12 modes;TypeScript/build;actual Alex sign-in and browser walkthrough. One real administrator, home/company membership/reporting1/encrypted grant preserved. User separately requested a password reset, completed it privately and signed in; consumed code file removed. No actual Zoho calls/imports, production mutation, Management change, push, merge or deploy. Live/commission/email activation remains intentionally off; no blocker remains for demo workflows.
+
+
+## November 19, 2026 · live activation continuation
+
+Codex leads feature/sales-crm-live-activation from verified ab2c034. The user-approved bounded initial read, local consistency comparison, private backup and administrator/credential preservation were verified. Actual business observations and approval events are private, outside Git. The working preview's exited API child was restored with its original demo/account configuration. Scoped code adds only the separate D envelope/evidence gate and existing history-batch UI. Expanded history and live financial display remain unapproved; no new financial engine, migration, connector, real account or deployment. [Contract](SALES_CRM_LIVE_ACTIVATION.md).
+
+Continuation verification: 575 Vitest/30 files (two workers), TypeScript/build and 16 Chromium checks passed. The unchanged migration subprocess timeout passed in isolation and the bounded-concurrency full run. Source/private-value/link audit found no issues. Actual working demo/sign-in was preserved; history and live-display decisions are still pending.

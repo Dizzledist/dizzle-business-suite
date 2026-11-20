@@ -91,7 +91,8 @@ export class OperationalImportService {
    coverage:typeof run?.coverage==='string'?run.coverage:'not-started',freshness:typeof run?.last_chunk_at==='number'?new Date(run.last_chunk_at).toISOString():'not-observed',
    reconciliation:typeof run?.reconciliation_status==='string'?run.reconciliation_status:'not-reviewed',
    planId:plan&&review.eligible?importPlanDigest(plan):null,paused,
-   ...(this.options.executionControl?{chunkBudget:{used:chunksStarted,maximum:this.options.executionControl.maxTotalChunks}}:{})};
+   ...(this.options.executionControl?{chunkBudget:{used:chunksStarted,maximum:this.options.executionControl.maxTotalChunks}}:{}),
+   ...(this.options.executionControl&&!this.options.executionControl.initialOnly&&plan?{executionBatchLimit:Math.max(0,Math.min(plan.limits.chunksPerExecution,this.options.executionControl.maxTotalChunks-chunksStarted))}:{})};
  }
  reviewExceptions(token:string){
   const {identity,plan,policy}=this.options;

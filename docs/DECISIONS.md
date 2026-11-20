@@ -241,3 +241,8 @@ All live financial capabilities stay false. Do not provision a real tenant/membe
 **Source:** user's Prompt1 of2 explicitly requests an immediately usable local Sales CRM with persistent clearly labeled synthetic data, preserving current implementation and deferring live activation. Work continues from actual latest4b60208; no reset to older checkpoints and no unrelated merges.
 
 **Decision:** extend the existing development SQLite/reporting layer and session routes with the missing MVP contact/lead/note/follow-up records; reuse one task model, existing date/line/PDF UI and Management eligibility/status/cost/profit helpers. Demo is fixed to the authorized home demo organization, separate from company live bindings and protected reporting1. It needs no new auth, connector, financial engine or migration tool. The original live/storage approval workflow stays pending and is not a prerequisite for labeled sample usability.
+
+
+## November 19, 2026 · continuous local live activation
+
+Source: user's Prompt 2 of 2 and subsequent scoped replies. Reuse the usable CRM and existing read-only connector/importer. The user expressly declined BitLocker and accepted Alex-only unencrypted local financial folders with the offline-access limitation explained; this supersedes the earlier encrypted-only storage choice for this local development workflow. The exact initial import was separately approved and verified privately. Those replies do not approve expanded history, Contacts reads, financial display, employee mapping, Verified Sales or commissions. Add only a discriminated D approval around the existing resumable history route; preserve C ceilings and default app behavior. No push, merge, deployment or Management changes.

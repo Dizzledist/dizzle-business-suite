@@ -54,7 +54,9 @@ export function ImportPreflight({session}:{session:SalesSessionView}){
     <button disabled={busy} onClick={()=>void action('/dry-run')}>Preview synthetic import</button>
     <button disabled={busy} onClick={()=>void action('/reconcile')}>Compare synthetic evidence</button>
     {data.planId&&data.processed!==null&&<button disabled={busy||!data.liveImportEnabled} onClick={()=>void reviewExceptions()}>Review staged invoice exceptions</button>}
-    {data.canExecute&&data.planId&&<button disabled={busy} onClick={()=>void action('/execute',{planId:data.planId,mode:'continue'})}>Run approved import chunk</button>}
+    {data.canExecute&&data.planId&&(data.executionBatchLimit&&data.executionBatchLimit>1?
+     <button disabled={busy} onClick={()=>void action('/execute-history',{planId:data.planId,maxChunks:data.executionBatchLimit})}>Run approved history batch</button>:
+     <button disabled={busy} onClick={()=>void action('/execute',{planId:data.planId,mode:'continue'})}>Run approved import chunk</button>)}
     {data.paused&&data.planId&&<button disabled={busy||!data.liveImportEnabled} onClick={()=>void action('/pause',{paused:false})}>Resume approved import</button>}
     {!data.paused&&data.checkpoint!==null&&<button disabled={busy} onClick={()=>void action('/pause',{paused:true})}>Pause import</button>}
    </div>
